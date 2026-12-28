@@ -16,6 +16,20 @@ npm run ios       # macOS with Xcode
 npm run android   # Android SDK and emulator
 ```
 
+## Install on an iPhone without Expo Go
+
+The native app includes its TypeScript UI, fonts, and ID artwork in the app bundle. An installed preview build opens as its own app and does not need the development server or a local network.
+
+An iOS install build requires an Expo account, an Apple Developer Program membership, and the iPhone registered to that Apple team. From this project directory:
+
+```sh
+npx eas-cli@latest login
+npx eas-cli@latest device:create
+npx eas-cli@latest build --platform ios --profile preview
+```
+
+Open the build link on the registered iPhone and install it. On iOS 16 or later, enable Developer Mode if iOS asks for it under **Settings → Privacy & Security → Developer Mode**.
+
 Demo sign-in: username `admin`, password `admin`. The personal archive PIN is `6969`.
 
 The iOS target supports iPhone and iPad on iOS 15.1 or later, in portrait or landscape. The archive picker accepts `image/*` plus SVG and converts decoded images to JPEG for storage, including WebP.
