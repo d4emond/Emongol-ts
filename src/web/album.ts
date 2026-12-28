@@ -194,7 +194,6 @@ function photoEditor(i){
     <input type="file" aria-label="${title(side)} · Зураг сонгох" data-side="${side}" accept="image/*,.svg">
     </label>`;
   const node=sub(type.name,`<form class="photo-editor" autocomplete="off">
-    <div class="picker-note">${ic('Info')}<span>Хадгалсан хуулбар дээр <b>FAKE</b> тэмдэглэгээ нэмэгдэнэ. Эх зураг хэвээр үлдэнэ.</span></div>
     ${sides.map(section).join('')}
     <p class="size-note">Бүх дэмжигдэх зургийн формат, үүнд WebP · Зураг бүр 16 МБ хүртэл</p>
     <div class="warn" role="alert" hidden></div>
