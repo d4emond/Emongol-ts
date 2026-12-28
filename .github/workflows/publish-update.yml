@@ -1,0 +1,32 @@
+name: Publish iPhone app update
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: expo-preview-update
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    if: vars.EXPO_UPDATES_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies and build the app screens
+        run: npm ci
+      - name: Publish update
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: npx --yes eas-cli@latest update --channel preview --environment preview --message "GitHub ${GITHUB_SHA}" --non-interactive

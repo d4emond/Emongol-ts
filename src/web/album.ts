@@ -9,22 +9,26 @@ function emptyAlbum(){
     <h3>Зураг нэмээгүй байна</h3><p>Үйлчилгээ → Эмнэлэгт цаг захиалах → Хувийн зургийн архив</p>
     ${btn('archiveStart',ic('Plus')+' Зураг нэмэх','soft')}</div>`;
 }
-const photoAlt=(i,back)=>albumTypes[i].name+' · '+(back?'Ар тал':'Урд тал')+' · Хувийн зураг · FAKE';
+const photoAlt=(i,back)=>albumTypes[i].name+' · '+(back?'Ар тал':'Урд тал')+' · Хувийн зураг · DEMO';
+function cardPhoto(src,alt,cls='',legacy=false){
+  const image=`<img class="${cls}" draggable="false" alt="${esc(alt)}" src="${src}">`;
+  return legacy?`<span class="legacy-demo">${image}<b aria-hidden="true">DEMO</b></span>`:image;
+}
 function summaryCard(i){
   const src=person.album[i]?.front;
-  if(src)return `<span class="summary-tile"><img draggable="false" alt="${photoAlt(i,false)}" src="${src}"></span>`;
+  if(src)return `<span class="summary-tile">${cardPhoto(src,photoAlt(i,false),'',!person.album[i].demoSides?.front)}</span>`;
   const template=CARD_ART[i]?.front;
-  return template?`<span class="summary-tile"><img draggable="false" alt="${albumTypes[i].name} · SVG загвар" src="${template}"></span>`:'';
+  return template?`<span class="summary-tile">${cardPhoto(template,albumTypes[i].name+' · SVG · DEMO')}</span>`:'';
 }
 function tileDisplay(i){
   const card=person?.album?.[i],template=CARD_ART[i];
   const isTemplate=!card?.front&&!!template;
   const frontSrc=card?.front||template?.front;
   const backSrc=card?.back||template?.back;
-  const frontImage=`<img class="sheet-photo" draggable="false" alt="${photoAlt(i,false)}${isTemplate?' · SVG загвар':''}" src="${frontSrc}">`;
+  const frontImage=cardPhoto(frontSrc,photoAlt(i,false)+(isTemplate?' · SVG загвар':''),'sheet-photo',!isTemplate&&!card?.demoSides?.front);
   if(!allowsBack(i))return `<div class="single-tile">${frontImage}</div>`;
   const front=`<span class="flip-face flip-face--front">${frontImage}</span>`;
-  const back=`<span class="flip-face flip-face--back"><img class="sheet-photo" draggable="false" alt="${photoAlt(i,true)}${isTemplate?' · SVG загвар':''}" src="${backSrc}"></span>`;
+  const back=`<span class="flip-face flip-face--back">${cardPhoto(backSrc,photoAlt(i,true)+(isTemplate?' · SVG загвар':''),'sheet-photo',!isTemplate&&!card?.demoSides?.back)}</span>`;
   return btn('flip',`<span class="flip-inner">${front}${back}</span>`,'flip','Ар талыг харуулах',`aria-pressed="false" data-slot="${i}" data-template="${isTemplate}"`)+
     '<span class="photo-position" aria-hidden="true"><i></i><i></i></span>'+
     '<div class="photo-warning warn" hidden role="alert"></div>';
@@ -133,32 +137,26 @@ function albumList(permission){
 
 // Store the rendered copy only. The original stays in the user's photo library.
 function stampCopy(ctx,w,h){
-  const base=Math.min(w,h*1.3),scale=base/100;
+  const unit=Math.min(w/1000,h/600);
   ctx.save();
-  ctx.translate(w/2,h/2);ctx.rotate(-Math.PI/8);
+  ctx.translate(w/2,h/2);ctx.rotate(-Math.PI/12);
   ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.font=`bold ${scale*10}px sans-serif`;
-  ctx.fillStyle='rgba(14,35,79,.32)';
-  ctx.fillRect(-scale*44,-scale*7.4,scale*88,scale*14.8);
-  ctx.fillStyle='rgba(255,255,255,.85)';
-  ctx.fillText('MINII · ДЕМО',0,0,scale*81);
+  ctx.fillStyle='rgba(156,24,54,.94)';ctx.strokeStyle='#fff';ctx.lineWidth=unit*4;
+  ctx.fillRect(-unit*320,-unit*69,unit*640,unit*138);
+  ctx.strokeRect(-unit*320,-unit*69,unit*640,unit*138);
+  ctx.fillStyle='#fff';ctx.font=`bold ${unit*112}px Arial, sans-serif`;
+  ctx.fillText('DEMO',0,unit*3,unit*600);
   ctx.restore();
   ctx.save();
-  const x=w-29*scale,y=h-13.6*scale;
-  ctx.fillStyle='#ffffff';ctx.fillRect(x,y,27*scale,11.6*scale);
-  ctx.fillStyle='#b80f32';ctx.fillRect(x+scale*.5,y+scale*.5,26*scale,10.6*scale);
+  ctx.fillStyle='#7c1430';ctx.fillRect(0,h-unit*74,w,unit*74);
   ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.font=`bold ${scale*7.8}px sans-serif`;
-  ctx.fillText('FAKE',x+scale*13.5,y+scale*6.15,scale*23);
+  ctx.font=`bold ${unit*40}px Arial, sans-serif`;
+  ctx.fillText('DEMO · SAMPLE / ЗАГВАР',w/2,h-unit*36,w-unit*32);
   ctx.restore();
 }
-async function readPhoto(file){
-  if(!file||!file.size)throw Error('FILE');
-  if(file.size>16*1024*1024)throw Error('SIZE');
-  if(file.type&&!file.type.toLowerCase().startsWith('image/'))throw Error('FILE');
-  const url=URL.createObjectURL(file),image=new Image(),canvas=document.createElement('canvas');
+function makeDemoCopy(image){
+  const canvas=document.createElement('canvas');
   try{
-    image.src=url;await image.decode();
     const width=image.naturalWidth,height=image.naturalHeight;
     if(!width||!height||width*height>50000000||Math.max(width/height,height/width)>5)throw Error('DIMENSIONS');
     const ctx=canvas.getContext('2d',{alpha:false});
@@ -176,16 +174,28 @@ async function readPhoto(file){
     }
     throw Error('FILE');
   }finally{
-    URL.revokeObjectURL(url);canvas.width=canvas.height=0;
+    canvas.width=canvas.height=0;
   }
+}
+async function readPhoto(file){
+  if(!file||!file.size)throw Error('FILE');
+  if(file.size>16*1024*1024)throw Error('SIZE');
+  if(file.type&&!file.type.toLowerCase().startsWith('image/'))throw Error('FILE');
+  const url=URL.createObjectURL(file),image=new Image();
+  try{image.src=url;await image.decode();return makeDemoCopy(image)}
+  finally{URL.revokeObjectURL(url)}
+}
+async function markStoredPhoto(src){
+  const image=new Image();image.src=src;await image.decode();return makeDemoCopy(image);
 }
 function photoEditor(i){
   const list=page(),permission=list?.albumAccess,owner=person,type=albumTypes[i];
   if(!type||!owner||owner!==permission?.owner||list.inert||owner.errors.includes(i))return;
-  const old=owner.album[i],draft={type:i,front:old?.front||null,back:old?.back||null};
+  const old=owner.album[i],draft={type:i,front:old?.front||null,back:old?.back||null,
+    demoSides:{front:old?.demoSides?.front===true,back:old?.demoSides?.back===true}};
   const sides=allowsBack(i)?['front','back']:['front'];
   const title=side=>side==='front'?'Урд тал':'Ар тал';
-  const preview=side=>draft[side]?`<img src="${draft[side]}" alt="${title(side)} · FAKE">`:
+  const preview=side=>draft[side]?cardPhoto(draft[side],title(side)+' · DEMO','',!draft.demoSides[side]):
     CARD_ART[i]?.[side]?`<span class="side-template"><img src="${CARD_ART[i][side]}" alt="${title(side)} · SVG загвар"><small>SVG загвар · өөрийн зураг нэмэх</small></span>`:
     `<span>${ic('Image')} Зураг сонгох</span>`;
   const section=side=>`<label class="card side-picker">
@@ -218,6 +228,7 @@ function photoEditor(i){
       const result=await readPhoto(file);
       if(!active())return;
       draft[side]=result;
+      draft.demoSides[side]=true;
       $('.side-image',picker).innerHTML=preview(side);
       $('.choice-label',picker).textContent='Солих';
     }catch(e){
@@ -231,6 +242,9 @@ function photoEditor(i){
     if(card&&sides.some(side=>!draft[side])){warn(node,allowsBack(i)?'Урд болон ар талын зургийг хоёуланг нь оруулна уу.':'Урд талын зургийг сонгоно уу.');return}
     writing=true;update();$('.warn',node).hidden=true;
     try{
+      if(card)for(const side of sides)if(!card.demoSides[side]){
+        card[side]=await markStoredPhoto(card[side]);card.demoSides[side]=true;
+      }
       await changeAlbum(owner,permission,i,card,active);
       if(!active())return;
       back();toast(card?'Зургийг хадгаллаа.':'Картыг устгалаа.');

@@ -20,6 +20,8 @@ body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 0
   #app{height:min(calc(100dvh - 3rem),56rem);border-radius:33px;box-shadow:0 0 0 1px #5f86bc25,0 24px 65px #335a9f26,0 2px 9px #2e4d760a}
 }
 @media(min-width:32em) and (max-height:51em){:root{font-size:16px}}
+.native-app body{display:block}
+.native-app #app{position:fixed;inset:0;width:100%;max-width:none;height:100%;height:100dvh;border-radius:0;box-shadow:none}
 h1,h2,h3,h4,p{margin:0}
 h1,h2,h3,h4,b,strong,button,label{font-weight:700}
 h1{font-size:24px;letter-spacing:-.055em}

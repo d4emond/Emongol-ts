@@ -7,6 +7,7 @@
     "expo": "~58.1.5",
     "expo-camera": "~58.0.15",
     "expo-status-bar": "~58.0.6",
+    "expo-updates": "~58.0.25",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
@@ -21,6 +22,7 @@
   },
   "scripts": {
     "build:web": "node scripts/build-web.mjs",
+    "postinstall": "npm run build:web",
     "typecheck": "npm run build:web && tsc --noEmit && tsc --project tsconfig.web.json",
     "start": "npm run build:web && expo start",
     "android": "npm run build:web && expo start --android",

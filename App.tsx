@@ -19,6 +19,11 @@ import {
 } from 'react-native-webview';
 import { MINI_HTML } from './src/web/generated';
 
+const NATIVE_HTML = MINI_HTML.replace(
+  '<html lang="mn">',
+  '<html lang="mn" class="native-app">',
+);
+
 type BridgeMessage =
   | { type: 'scanQR'; mark?: boolean }
   | { type: 'toggleTorch' };
@@ -95,10 +100,12 @@ export default function App() {
       <StatusBar style={cameraVisible ? 'light' : 'dark'} />
       <WebView<{}>
         ref={webView}
-        source={{ html: MINI_HTML, baseUrl: 'https://localhost/' }}
+        source={{ html: NATIVE_HTML, baseUrl: 'https://localhost/' }}
         originWhitelist={['*']}
         javaScriptEnabled
         domStorageEnabled
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustContentInsets={false}
         allowFileAccess
         setSupportMultipleWindows={false}
         allowsBackForwardNavigationGestures={false}
