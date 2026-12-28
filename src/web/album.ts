@@ -9,26 +9,25 @@ function emptyAlbum(){
     <h3>Зураг нэмээгүй байна</h3><p>Үйлчилгээ → Эмнэлэгт цаг захиалах → Хувийн зургийн архив</p>
     ${btn('archiveStart',ic('Plus')+' Зураг нэмэх','soft')}</div>`;
 }
-const photoAlt=(i,back)=>albumTypes[i].name+' · '+(back?'Ар тал':'Урд тал')+' · Хувийн зураг · DEMO';
-function cardPhoto(src,alt,cls='',legacy=false){
-  const image=`<img class="${cls}" draggable="false" alt="${esc(alt)}" src="${src}">`;
-  return legacy?`<span class="legacy-demo">${image}<b aria-hidden="true">DEMO</b></span>`:image;
+const photoAlt=(i,back)=>albumTypes[i].name+' · '+(back?'Ар тал':'Урд тал')+' · Хувийн зураг';
+function cardPhoto(src,alt,cls=''){
+  return `<img class="${cls}" draggable="false" alt="${esc(alt)}" src="${src}">`;
 }
 function summaryCard(i){
   const src=person.album[i]?.front;
-  if(src)return `<span class="summary-tile">${cardPhoto(src,photoAlt(i,false),'',!person.album[i].demoSides?.front)}</span>`;
+  if(src)return `<span class="summary-tile">${cardPhoto(src,photoAlt(i,false))}</span>`;
   const template=CARD_ART[i]?.front;
-  return template?`<span class="summary-tile">${cardPhoto(template,albumTypes[i].name+' · SVG · DEMO')}</span>`:'';
+  return template?`<span class="summary-tile">${cardPhoto(template,albumTypes[i].name+' · SVG')}</span>`:'';
 }
 function tileDisplay(i){
   const card=person?.album?.[i],template=CARD_ART[i];
   const isTemplate=!card?.front&&!!template;
   const frontSrc=card?.front||template?.front;
   const backSrc=card?.back||template?.back;
-  const frontImage=cardPhoto(frontSrc,photoAlt(i,false)+(isTemplate?' · SVG загвар':''),'sheet-photo',!isTemplate&&!card?.demoSides?.front);
+  const frontImage=cardPhoto(frontSrc,photoAlt(i,false)+(isTemplate?' · SVG загвар':''),'sheet-photo');
   if(!allowsBack(i))return `<div class="single-tile">${frontImage}</div>`;
   const front=`<span class="flip-face flip-face--front">${frontImage}</span>`;
-  const back=`<span class="flip-face flip-face--back">${cardPhoto(backSrc,photoAlt(i,true)+(isTemplate?' · SVG загвар':''),'sheet-photo',!isTemplate&&!card?.demoSides?.back)}</span>`;
+  const back=`<span class="flip-face flip-face--back">${cardPhoto(backSrc,photoAlt(i,true)+(isTemplate?' · SVG загвар':''),'sheet-photo')}</span>`;
   return btn('flip',`<span class="flip-inner">${front}${back}</span>`,'flip','Ар талыг харуулах',`aria-pressed="false" data-slot="${i}" data-template="${isTemplate}"`)+
     '<span class="photo-position" aria-hidden="true"><i></i><i></i></span>'+
     '<div class="photo-warning warn" hidden role="alert"></div>';
@@ -136,25 +135,7 @@ function albumList(permission){
 }
 
 // Store the rendered copy only. The original stays in the user's photo library.
-function stampCopy(ctx,w,h){
-  const unit=Math.min(w/1000,h/600);
-  ctx.save();
-  ctx.translate(w/2,h/2);ctx.rotate(-Math.PI/12);
-  ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillStyle='rgba(156,24,54,.94)';ctx.strokeStyle='#fff';ctx.lineWidth=unit*4;
-  ctx.fillRect(-unit*320,-unit*69,unit*640,unit*138);
-  ctx.strokeRect(-unit*320,-unit*69,unit*640,unit*138);
-  ctx.fillStyle='#fff';ctx.font=`bold ${unit*112}px Arial, sans-serif`;
-  ctx.fillText('DEMO',0,unit*3,unit*600);
-  ctx.restore();
-  ctx.save();
-  ctx.fillStyle='#7c1430';ctx.fillRect(0,h-unit*74,w,unit*74);
-  ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.font=`bold ${unit*40}px Arial, sans-serif`;
-  ctx.fillText('DEMO · SAMPLE / ЗАГВАР',w/2,h-unit*36,w-unit*32);
-  ctx.restore();
-}
-function makeDemoCopy(image){
+function processPhoto(image){
   const canvas=document.createElement('canvas');
   try{
     const width=image.naturalWidth,height=image.naturalHeight;
@@ -166,7 +147,6 @@ function makeDemoCopy(image){
       const w=canvas.width=Math.round(width*scale),h=canvas.height=Math.round(height*scale);
       ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
       ctx.drawImage(image,0,0,w,h);
-      stampCopy(ctx,w,h);
       for(const quality of [.88,.76,.62]){
         const copy=canvas.toDataURL('image/jpeg',quality);
         if(photoOK(copy))return copy;
@@ -182,20 +162,16 @@ async function readPhoto(file){
   if(file.size>16*1024*1024)throw Error('SIZE');
   if(file.type&&!file.type.toLowerCase().startsWith('image/'))throw Error('FILE');
   const url=URL.createObjectURL(file),image=new Image();
-  try{image.src=url;await image.decode();return makeDemoCopy(image)}
+  try{image.src=url;await image.decode();return processPhoto(image)}
   finally{URL.revokeObjectURL(url)}
-}
-async function markStoredPhoto(src){
-  const image=new Image();image.src=src;await image.decode();return makeDemoCopy(image);
 }
 function photoEditor(i){
   const list=page(),permission=list?.albumAccess,owner=person,type=albumTypes[i];
   if(!type||!owner||owner!==permission?.owner||list.inert||owner.errors.includes(i))return;
-  const old=owner.album[i],draft={type:i,front:old?.front||null,back:old?.back||null,
-    demoSides:{front:old?.demoSides?.front===true,back:old?.demoSides?.back===true}};
+  const old=owner.album[i],draft={type:i,front:old?.front||null,back:old?.back||null};
   const sides=allowsBack(i)?['front','back']:['front'];
   const title=side=>side==='front'?'Урд тал':'Ар тал';
-  const preview=side=>draft[side]?cardPhoto(draft[side],title(side)+' · DEMO','',!draft.demoSides[side]):
+  const preview=side=>draft[side]?cardPhoto(draft[side],title(side)):
     CARD_ART[i]?.[side]?`<span class="side-template"><img src="${CARD_ART[i][side]}" alt="${title(side)} · SVG загвар"><small>SVG загвар · өөрийн зураг нэмэх</small></span>`:
     `<span>${ic('Image')} Зураг сонгох</span>`;
   const section=side=>`<label class="card side-picker">
@@ -228,7 +204,6 @@ function photoEditor(i){
       const result=await readPhoto(file);
       if(!active())return;
       draft[side]=result;
-      draft.demoSides[side]=true;
       $('.side-image',picker).innerHTML=preview(side);
       $('.choice-label',picker).textContent='Солих';
     }catch(e){
@@ -242,9 +217,6 @@ function photoEditor(i){
     if(card&&sides.some(side=>!draft[side])){warn(node,allowsBack(i)?'Урд болон ар талын зургийг хоёуланг нь оруулна уу.':'Урд талын зургийг сонгоно уу.');return}
     writing=true;update();$('.warn',node).hidden=true;
     try{
-      if(card)for(const side of sides)if(!card.demoSides[side]){
-        card[side]=await markStoredPhoto(card[side]);card.demoSides[side]=true;
-      }
       await changeAlbum(owner,permission,i,card,active);
       if(!active())return;
       back();toast(card?'Зургийг хадгаллаа.':'Картыг устгалаа.');
@@ -268,4 +240,3 @@ Object.assign(routes,{
   removePhoto:()=>page()?.askDelete?.(),
   userFields
 });
-
