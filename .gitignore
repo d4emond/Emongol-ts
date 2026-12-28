@@ -35,6 +35,10 @@ yarn-error.*
 # local env files
 .env*.local
 
+# AI coding assistant configuration
+.claude/
+AGENTS.md
+
 # typescript
 *.tsbuildinfo
 
