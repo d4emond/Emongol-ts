@@ -10,7 +10,7 @@ function profilePage(){
    </div></section>`;
   const slots=profileSlots();
   const documents=slots.length?`<div class="deck" tabindex="0" aria-label="Миний бичиг баримтууд" role="group">${slots.map((i,pos)=>
-    btn('doc:'+pos,summaryCard(i),'slide',albumTypes[i].name+(person.album[i]?' · Хувийн зураг · FAKE':' · SVG загвар · Демо'),'tabindex="-1"')).join('')}</div>`:
+    btn('doc:'+pos,summaryCard(i),'slide',albumTypes[i].name+(person.album[i]?' · Хувийн зураг · FAKE':' · SVG загвар'),'tabindex="-1"')).join('')}</div>`:
     `<div class="content">${emptyAlbum()}</div>`;
   return `<div class="scroll profile"><div class="content">${account}${heading('Миний бичиг баримтууд',slots.length?'Удирдах':'','archiveStart','pill blue')}</div>`+
     documents+'<div class="content">'+(slots.length?`<div class="center">${btn('docs','Бүх бичиг баримтыг харах','flat view-all')}</div>`:'')+

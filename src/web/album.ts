@@ -14,18 +14,18 @@ function summaryCard(i){
   const src=person.album[i]?.front;
   if(src)return `<span class="summary-tile"><img draggable="false" alt="${photoAlt(i,false)}" src="${src}"></span>`;
   const template=CARD_ART[i]?.front;
-  return template?`<span class="summary-tile template-tile"><img draggable="false" alt="${albumTypes[i].name} · SVG загвар · Демо" src="${template}"></span>`:'';
+  return template?`<span class="summary-tile"><img draggable="false" alt="${albumTypes[i].name} · SVG загвар" src="${template}"></span>`:'';
 }
 function tileDisplay(i){
   const card=person?.album?.[i],template=CARD_ART[i];
   const isTemplate=!card?.front&&!!template;
   const frontSrc=card?.front||template?.front;
   const backSrc=card?.back||template?.back;
-  const frontImage=`<img class="sheet-photo" draggable="false" alt="${photoAlt(i,false)}${isTemplate?' · SVG загвар · Демо':''}" src="${frontSrc}">`;
+  const frontImage=`<img class="sheet-photo" draggable="false" alt="${photoAlt(i,false)}${isTemplate?' · SVG загвар':''}" src="${frontSrc}">`;
   if(!allowsBack(i))return `<div class="single-tile">${frontImage}</div>`;
   const front=`<span class="flip-face flip-face--front">${frontImage}</span>`;
-  const back=`<span class="flip-face flip-face--back"><img class="sheet-photo" draggable="false" alt="${photoAlt(i,true)}${isTemplate?' · SVG загвар · Демо':''}" src="${backSrc}"></span>`;
-  return btn('flip',`<span class="flip-inner">${front}${back}</span>`,'flip'+(isTemplate?' template-flip':''),'Ар талыг харуулах',`aria-pressed="false" data-slot="${i}" data-template="${isTemplate}"`)+
+  const back=`<span class="flip-face flip-face--back"><img class="sheet-photo" draggable="false" alt="${photoAlt(i,true)}${isTemplate?' · SVG загвар':''}" src="${backSrc}"></span>`;
+  return btn('flip',`<span class="flip-inner">${front}${back}</span>`,'flip','Ар талыг харуулах',`aria-pressed="false" data-slot="${i}" data-template="${isTemplate}"`)+
     '<span class="photo-position" aria-hidden="true"><i></i><i></i></span>'+
     '<div class="photo-warning warn" hidden role="alert"></div>';
 }
