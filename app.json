@@ -1,13 +1,16 @@
 {
   "expo": {
-    "name": "emongol-ts",
+    "name": "Minii",
     "slug": "emongol-ts",
+    "scheme": "emongolts",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "deploymentTarget": "15.1",
+      "supportsTablet": true,
+      "bundleIdentifier": "local.emongol.minii"
     },
     "android": {
       "adaptiveIcon": {
@@ -16,10 +19,19 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
+      "package": "local.emongol.minii",
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Энэ апп QR код уншуулахын тулд камер ашиглана."
+        }
+      ]
+    ]
   }
 }

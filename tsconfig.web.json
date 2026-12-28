@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "none",
+    "ignoreDeprecations": "6.0",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "noEmit": true,
+    "noCheck": true,
+    "strict": false,
+    "skipLibCheck": true
+  },
+  "include": ["src/web/*.ts", "src/web/platform-globals.d.ts"],
+  "exclude": ["node_modules", "src/web/generated.ts"]
+}

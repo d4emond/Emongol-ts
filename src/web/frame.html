@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no,email=no,address=no">
+<meta name="theme-color" content="#e3efff">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data: blob:; media-src blob:; font-src data:; style-src 'unsafe-inline'; script-src 'sha256-#SCRIPT_HASH#'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>Миний профайл · Демо</title>
+<link rel="icon" href="data:,">
+<style>/* STYLES */</style>
+</head>
+<body>
+<main id="app" aria-label="Миний профайл">
+  <section id="login" class="page login">
+    <div class="login-art" aria-hidden="true"><!-- CITY --></div>
+    <div class="login-wrap">
+      <div class="welcome">
+        <h1>Миний профайл</h1>
+        <p>Minii · Хувийн зургийн сан · Демо</p>
+      </div>
+      <form id="signin" autocomplete="off">
+        <label for="user">Хэрэглэгчийн нэр</label>
+        <div class="field"><span data-icon="UserRound"></span><input id="user" required spellcheck="false" autocapitalize="none" autocorrect="off" autocomplete="off" inputmode="text" value="admin" readonly></div>
+        <label for="pass">Нууц үг</label>
+        <div class="field"><span data-icon="LockKeyhole"></span><input id="pass" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" type="password" required placeholder="Нууц үгээ оруулна уу" enterkeyhint="go"><button id="reveal" type="button" aria-label="Нууц үг харах" aria-pressed="false" data-icon="Eye"></button></div>
+        <p id="error" role="alert"></p>
+        <button id="enter" class="primary enter" type="submit">Нэвтрэх <span data-icon="ArrowRight"></span></button>
+      </form>
+    </div>
+    <p class="privacy"><span data-icon="ShieldCheck"></span> Мэдээлэл сервер рүү илгээгдэхгүй.</p>
+    <noscript>Демо хувилбарыг ажиллуулахын тулд файлаа хөтөч дээр нээнэ үү.</noscript>
+  </section>
+  <div id="screens" hidden></div>
+  <aside id="toast" role="status" hidden></aside>
+  <dialog id="modal"></dialog>
+</main>
+<script>/* CODE */</script>
+<!-- LICENSES -->
+</body>
+</html>

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 276" preserveAspectRatio="xMidYMax slice" width="100%" height="100%">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#9ecfff"/><stop offset=".6" stop-color="#e8f6ff"/><stop offset="1" stop-color="#fff8ec"/></linearGradient>
+ <linearGradient id="peak" x2="0" y2="1"><stop stop-color="#89bef8"/><stop offset="1" stop-color="#f9fbff"/></linearGradient>
+ <linearGradient id="haze" x2="0" y2="1"><stop stop-color="#ecf6ff" stop-opacity="0"/><stop offset="1" stop-color="#f7fbff"/></linearGradient>
+ <linearGradient id="glass" x2=".85" y2=".4"><stop stop-color="#297cee"/><stop offset=".76" stop-color="#72bcff"/><stop offset="1" stop-color="#cceeff"/></linearGradient>
+ <linearGradient id="wall" x2="1" y2=".4"><stop stop-color="#90c5ff"/><stop offset="1" stop-color="#4e94eb"/></linearGradient>
+ <radialGradient id="sun"><stop stop-color="white"/><stop offset=".3" stop-color="#fff9de"/><stop offset="1" stop-color="#fff6db" stop-opacity="0"/></radialGradient>
+ <pattern id="windows" width="6" height="8" patternUnits="userSpaceOnUse"><path d="M0 0h4v4H0z" fill="#e8f6ff" opacity=".6"/></pattern>
+ <pattern id="lines" width="30" height="3.8" patternUnits="userSpaceOnUse"><path d="M0 0h30" stroke="#f2fbff" stroke-width="1.1"/></pattern>
+ <path id="cloud" d="M0 15q5-4 14-4c1-5 7-7 12-5C30-6 48-7 53 6q11-4 15 4l18 5Z"/>
+ <g id="building"><path d="M0 15l16-3 8 5v39H0z" fill="#69a9fb"/><path d="M0 15l16-3v44H0z" fill="#a0d3ff"/><path d="M1 18l13-2v38H1z" fill="url(#windows)"/></g>
+ <g id="roof"><path d="M0 17Q11 16 18 8L40 4q6-1 8-4l5 4 25 4q4 6 17 9l-7 3H6z" fill="#377de5"/><path d="M0 17Q40 13 95 17l-5 2H6z" fill="#97d1ff"/><path d="M18 8l30-5 30 5M48 3v-6" stroke="#ffd69d" stroke-width="1.6" fill="none"/></g>
+ <g id="bird"><path d="M0 0q5-2 8 2 2-6 9-6" stroke-linecap="round" stroke="#2862b7" stroke-width="1.6" fill="none"/></g>
+</defs>
+<rect width="420" height="276" fill="url(#sky)"/>
+<circle cx="262" cy="113" r="104" fill="url(#sun)"/>
+<circle cx="262" cy="113" r="31" fill="#ffefc3"/><circle cx="262" cy="113" r="28" fill="#fff6dd"/>
+<g fill="white" opacity=".74">
+ <use href="#cloud" transform="translate(-40 77) scale(1.7)"/><use href="#cloud" transform="translate(78 106) scale(.53)"/>
+ <use href="#cloud" transform="translate(336 60) scale(1.55)"/><use href="#cloud" transform="translate(290 93) scale(.65)"/>
+</g>
+<g opacity=".8"><use href="#bird" transform="translate(128 69) scale(.87)"/><use href="#bird" transform="translate(151 77) scale(.53)"/><use href="#bird" transform="translate(140 57) scale(.44)"/></g>
+<path d="M0 120l25-5 20 3 28 11 19-3 18 8 37-3 23 4 35-9 31 7 15-7 31-2 27-7 27 1 14-4 30-2 12-8 28-4v116H0Z" fill="#c0ddfb"/>
+<path d="M0 127l30-2 36 12 43 9 18 1 19 7 47-4 23 5 40-10 24 1 15-6 17-2 18-6 11 4 21-5 39-14 19-1v113H0Z" fill="url(#peak)"/>
+<path d="M0 143l18 1 9 4 37 2 35 11 30 7 108-4 53-10 54-3 46-14 30 4v90H0Z" fill="#93c4f7"/>
+<g opacity=".72">
+ <use href="#building" x="-5" y="142"/><use href="#building" x="19" y="129"/><use href="#building" x="38" y="155"/><use href="#building" x="94" y="149"/><use href="#building" x="115" y="128"/><use href="#building" x="141" y="154"/><use href="#building" x="161" y="142"/>
+ <use href="#building" x="205" y="130"/><use href="#building" x="224" y="146"/><use href="#building" x="260" y="143"/><use href="#building" x="281" y="125"/><use href="#building" x="304" y="145"/><use href="#building" x="372" y="138"/><use href="#building" x="398" y="133"/>
+</g>
+<path fill="url(#wall)" d="M142 206v-80l24-6 9 7v79z"/><path fill="url(#lines)" d="M144 205v-78l21-5v83z"/>
+<path fill="#377ce5" d="M166 120l9 7v78h-9z"/>
+<path d="M184 196L184 57Q239 96 228 196Z" fill="url(#glass)"/>
+<path d="M184 57Q234 124 216 196H184Z" fill="#3377e0"/>
+<path d="M185 62Q230 126 216 196H185Z" fill="url(#lines)"/>
+<path d="M184 57Q239 96 228 196M185 59Q235 116 217 196" stroke="#effaff" stroke-width="1.8" fill="none"/>
+<path d="M184 57v136" stroke="#256cd5" stroke-width="2.3"/>
+<path d="M238 201v-85l8-4 18 6v83z" fill="url(#wall)"/><path d="M238 202v-86l8-4v90z" fill="#d8eeff"/><path d="M248 115v83h15v-79z" fill="url(#windows)"/>
+<path d="M317 201v-95l10-4 22 7v92z" fill="#74aff9"/><path d="M317 201v-95l10-4v99z" fill="#4080df"/><path d="M329 105v95h18v-90z" fill="url(#lines)"/>
+<g transform="translate(33 145)"><path d="M7 18h82v50H7z" fill="#f9d29f"/><path d="M8 23h80v30H8z" fill="url(#windows)"/><path d="M16 21v37m13-37v37m35-37v37m16-37v37" stroke="#fb9f72" stroke-width="4"/><use href="#roof"/><path d="M20 3v-16h54V3" fill="#fbaf76"/><use href="#roof" transform="translate(10 -27) scale(.78)"/></g>
+<path d="M0 184l27-8 19 9 24 1 17-4 16 4 67-11 32 10 38-6 20 7 42-13 21 11 32-8 36 3 29-10v67H0" fill="#619fee"/>
+<path d="M270 191l12-9h71l9 9v17h-92z" fill="#ffebc4"/><path d="M268 190h96l-8-10h-81z" fill="#3b7fdc"/>
+<g transform="translate(274 157) scale(.88)"><path d="M8 16v16h76V16" fill="#c3e4ff"/><use href="#roof"/></g>
+<g stroke="#80b6ef" stroke-width="3"><path d="M276 193v18m9-18v18m10-18v18m10-18v18m10-18v18m10-18v18m10-18v18m10-18v18m10-18v18"/></g>
+<path d="M0 195Q85 186 150 201T317 207L420 190V276H0z" fill="#a8d6ff"/>
+<path d="M0 209Q110 238 220 221T420 203v73H0Z" fill="#deefff"/>
+<rect y="159" height="111" width="420" fill="url(#haze)"/>
+<rect y="269" width="420" height="7" fill="#f7fbff"/>
+</svg>
