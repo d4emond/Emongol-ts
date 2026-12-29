@@ -14,20 +14,22 @@ function cardPhoto(src,alt,cls=''){
   return `<img class="${cls}" draggable="false" alt="${esc(alt)}" src="${src}">`;
 }
 function summaryCard(i){
+  if(mockHas(i))return '<span class="summary-tile">'+cardPhoto(mockCardSrc(i),albumTypes[i].name+' · DEMO')+'</span>';
   const src=person.album[i]?.front;
   if(src)return `<span class="summary-tile">${cardPhoto(src,photoAlt(i,false))}</span>`;
-  const template=CARD_ART[i]?.front;
-  return template?`<span class="summary-tile">${cardPhoto(template,albumTypes[i].name+' · SVG')}</span>`:'';
+  const template=CARD_ART[i]?mockCardSrc(i):null;
+  return template?`<span class="summary-tile">${cardPhoto(template,albumTypes[i].name+' · DEMO')}</span>`:'';
 }
 function tileDisplay(i){
   const card=person?.album?.[i],template=CARD_ART[i];
-  const isTemplate=!card?.front&&!!template;
-  const frontSrc=card?.front||template?.front;
-  const backSrc=card?.back||template?.back;
-  const frontImage=cardPhoto(frontSrc,photoAlt(i,false)+(isTemplate?' · SVG загвар':''),'sheet-photo');
+  const edited=mockHas(i);
+  const isTemplate=edited||!card?.front;
+  const frontSrc=isTemplate?mockCardSrc(i):card?.front;
+  const backSrc=isTemplate&&template?.back?mockCardSrc(i,1):card?.back||template?.back;
+  const frontImage=cardPhoto(frontSrc,photoAlt(i,false)+(isTemplate?' · DEMO':''),'sheet-photo');
   if(!allowsBack(i))return `<div class="single-tile">${frontImage}</div>`;
   const front=`<span class="flip-face flip-face--front">${frontImage}</span>`;
-  const back=`<span class="flip-face flip-face--back">${cardPhoto(backSrc,photoAlt(i,true)+(isTemplate?' · SVG загвар':''),'sheet-photo')}</span>`;
+  const back=`<span class="flip-face flip-face--back">${cardPhoto(backSrc,photoAlt(i,true)+(isTemplate?' · DEMO':''),'sheet-photo')}</span>`;
   return btn('flip',`<span class="flip-inner">${front}${back}</span>`,'flip','Ар талыг харуулах',`aria-pressed="false" data-slot="${i}" data-template="${isTemplate}"`)+
     '<span class="photo-position" aria-hidden="true"><i></i><i></i></span>'+
     '<div class="photo-warning warn" hidden role="alert"></div>';
@@ -37,7 +39,7 @@ async function flipPhoto(_,button){
   if(!button||!modal.open||button!==$('.flip',modal))return;
   const i=Number(button.dataset.slot),card=person?.album?.[i];
   const template=CARD_ART[i];
-  if(!allowsBack(i)||(!card?.front&&!template)||(card?.front&&!card.back))return;
+  if(!allowsBack(i)||(!mockHas(i)&&((!card?.front&&!template)||(card?.front&&!card.back))))return;
   if(button.pendingFlip){
     button.pendingFlip=null;button.removeAttribute('aria-busy');return;
   }
@@ -126,6 +128,7 @@ function albumList(permission){
       <div><strong>Картаа сонгоно уу</strong><span>${count} / 6 зураг</span></div>
       <div class="album-meter">${Array.from({length:6},(_,i)=>`<i class="${i<count?'filled':''}"></i>`).join('')}</div>
       </div>${rows.join('')}`+
+      btn('fictionalEditor','Edit','soft full gap')+
       (owner.errors.length?note('Нээгдээгүй зургийг дарж бичихгүй. '+storageMessage,'CircleAlert'):'')+
       (count?btn('tab:3','Профайл дээр харах'+ic('ArrowRight'),'primary gap'):'')+
       note(albumHint,'Smartphone');
@@ -172,7 +175,7 @@ function photoEditor(i){
   const sides=allowsBack(i)?['front','back']:['front'];
   const title=side=>side==='front'?'Урд тал':'Ар тал';
   const preview=side=>draft[side]?cardPhoto(draft[side],title(side)):
-    CARD_ART[i]?.[side]?`<span class="side-template"><img src="${CARD_ART[i][side]}" alt="${title(side)} · SVG загвар"><small>SVG загвар · өөрийн зураг нэмэх</small></span>`:
+    CARD_ART[i]?.[side]?`<span class="side-template"><img src="${CARD_ART[i][side]}" alt="${title(side)} · DEMO"><small>DEMO · өөрийн зураг нэмэх</small></span>`:
     `<span>${ic('Image')} Зураг сонгох</span>`;
   const section=side=>`<label class="card side-picker">
     <span class="side-title"><b>${title(side)}</b><span class="choice-label">${draft[side]?'Солих':'Нэмэх'}</span></span>

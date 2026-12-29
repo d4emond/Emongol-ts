@@ -1,0 +1,42 @@
+.mock-studio{display:grid;gap:12px;padding-bottom:18px;min-width:0}
+.mock-preview,.mock-tools{padding:12px;display:grid;gap:10px;min-width:0}
+.mock-studio label{display:grid;gap:5px;font-size:13px;font-weight:700;min-width:0}
+.mock-studio input:not([type=checkbox]):not([type=file]),.mock-studio select{
+  width:100%;min-width:0;border:1px solid #a9bdd6;border-radius:9px;padding:9px;
+  background:#fff;color:#183f79;font:inherit;font-weight:400
+}
+.mock-stage{border-radius:12px;overflow:hidden;background:#f8eadb;line-height:0;touch-action:none;outline-offset:2px}
+.mock-stage>svg{width:100%;height:auto;display:block;touch-action:none;user-select:none}
+.mock-layer{cursor:move}
+.mock-outline{stroke:#0074ff;stroke-width:2;stroke-dasharray:6 4;vector-effect:non-scaling-stroke;pointer-events:none;opacity:0}
+.mock-layer:hover>.mock-outline,.mock-layer.selected>.mock-outline{opacity:1}
+.mock-layer:hover>.mock-outline{stroke:#00a49b}
+.mock-layer.selected>.mock-outline{stroke:#0074ff}
+.mock-sides,.mock-actions{display:flex;gap:7px;flex-wrap:wrap}
+.mock-sides button,.mock-actions button,.mock-upload{
+  border:1px solid #adc4e0;border-radius:9px;background:#eff5ff;color:#184577;
+  padding:9px 11px;font:inherit;font-size:13px;font-weight:700
+}
+.mock-sides button[aria-pressed=true]{background:#183f79;color:white}
+.mock-sides button[hidden]{display:none}
+.mock-upload{position:relative;display:flex!important;align-items:center;cursor:pointer}
+.mock-upload input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.mock-inspector{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.mock-inspector label:has(input[type=text]),.mock-inspector label:has(select){grid-column:1/-1}
+.mock-inspector .mock-check{display:flex;align-items:center}
+.mock-preview small,.mock-error{font-size:12px;line-height:1.4}
+.mock-error{color:#a40e32}
+.mock-studio button:focus-visible,.mock-studio input:focus-visible,.mock-studio select:focus-visible,.mock-stage:focus-visible{outline:2px solid #006cff;outline-offset:2px}
+
+.mock-preview{position:sticky;top:0;z-index:2}
+
+.mock-fields{display:grid;gap:10px}
+.mock-tools h3{margin:0;font-size:17px}
+.mock-fields input{min-width:0}
+.mock-tools .mock-upload{justify-content:center}
+
+.mock-crop-toggle,.mock-crop-help{grid-column:1/-1}
+.mock-crop-toggle{border:1px solid #adc4e0;border-radius:9px;background:#eff5ff;color:#184577;padding:9px;font:inherit;font-weight:700}
+.mock-crop-toggle[aria-pressed=true]{background:#183f79;color:white}
+.mock-inspector input[type=range]{padding:0;accent-color:#183f79}
+.mock-crop-help{font-size:12px;margin:0}
