@@ -28,7 +28,6 @@ const license = ['Lucide', 'Manrope']
   .map((name) => readFileSync(`src/web/licenses/${name}.txt`, 'utf8'))
   .join('\n')
   .replaceAll('--', '—');
-const builtins = JSON.parse(source('accounts.enc'));
 const icons = JSON.parse(source('icons.json'));
 const modules = ['accounts', 'data', 'components', 'session', 'album', 'ids/editor', 'profile', 'wallet', 'services', 'catalog', 'more', 'scanner', 'app'];
 const compiledModules = modules.map((name) => {
@@ -60,7 +59,7 @@ const mockupArt = [
   ['passport'],
   ['student-card-front'],
 ].map(sides=>sides.map(name=>dataUri('ids/templates/'+name+'.svg','image/svg+xml')));
-const bundle = `'use strict';\n(()=>{\nconst MOCKUP_SVG_BASE=${JSON.stringify(mockupBase)}, MOCKUP_SVG_BACK=${JSON.stringify(mockupBack)}, MOCKUP_ART=${JSON.stringify(mockupArt)}, ART=${JSON.stringify(artwork)}, SVG=${JSON.stringify(icons)}, CARD_ART={0:{front:MOCKUP_ART[0][0],back:MOCKUP_ART[0][1]},1:{front:MOCKUP_ART[1][0],back:MOCKUP_ART[1][1]},2:{front:MOCKUP_ART[2][0]},3:{front:MOCKUP_ART[3][0]}}, BUILTINS=${JSON.stringify(builtins)};\n${compiledModules}\n})();`;
+const bundle = `'use strict';\n(()=>{\nconst MOCKUP_SVG_BASE=${JSON.stringify(mockupBase)}, MOCKUP_SVG_BACK=${JSON.stringify(mockupBack)}, MOCKUP_ART=${JSON.stringify(mockupArt)}, ART=${JSON.stringify(artwork)}, SVG=${JSON.stringify(icons)}, CARD_ART={0:{front:MOCKUP_ART[0][0],back:MOCKUP_ART[0][1]},1:{front:MOCKUP_ART[1][0],back:MOCKUP_ART[1][1]},2:{front:MOCKUP_ART[2][0]},3:{front:MOCKUP_ART[3][0]}};\n${compiledModules}\n})();`;
 new Function(bundle);
 const scriptHash = createHash('sha256').update(bundle.replace(/\r\n?/g, '\n')).digest('base64');
 const html = source('frame.html')

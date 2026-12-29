@@ -70,8 +70,7 @@ $('#signin').addEventListener('submit',async event=>{
     if(current!==generation)return;
     if(person){lock();$('#error').textContent='Профайлыг нээж чадсангүй.';return}
     $('#error').textContent=err.message==='STORAGE'?storageMessage:
-      err.message==='UNSUPPORTED'?
-    'Файлыг Safari, Chrome эсвэл Edge хөтөч дээр нээнэ үү.':'Хэрэглэгчийн нэр эсвэл нууц үг буруу байна.';
+      'Хэрэглэгчийн нэр эсвэл нууц үг буруу байна.';
   }finally{
     overlay.remove();
     if(current===generation){

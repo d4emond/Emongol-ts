@@ -40,7 +40,6 @@ declare const MOCKUP_SVG_BASE: string;
 declare const MOCKUP_SVG_BACK: string;
 declare const MOCKUP_ART: string[][];
 declare const CARD_ART: Record<number, { front: string; back?: string }>;
-declare const BUILTINS: Record<string, unknown>;
 
 interface BarcodeDetectionResult {
   rawValue: string;
