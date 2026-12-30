@@ -36,10 +36,7 @@ interface HTMLButtonElement {
 declare const webkit: Window['webkit'];
 declare const ART: Record<string, string>;
 declare const SVG: Record<string, string>;
-declare const MOCKUP_SVG_BASE: string;
-declare const MOCKUP_SVG_BACK: string;
-declare const MOCKUP_ART: string[][];
-declare const CARD_ART: Record<number, { front: string; back?: string }>;
+declare const ID_TEMPLATES: Record<string, string>;
 
 interface BarcodeDetectionResult {
   rawValue: string;

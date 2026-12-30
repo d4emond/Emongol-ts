@@ -70,7 +70,7 @@ async function changeAlbum(owner,permission,i,card,active){
   await albumRecord(card?'put':'delete',i,card);
   if(owner===person){
     owner.album[i]=card;owner.revision++;
-    const current=loadedSlots().indexOf(i);
+    const current=profileSlots().indexOf(i);
     selected=Math.max(0,current);
   }
 }

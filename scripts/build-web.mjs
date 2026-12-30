@@ -1,5 +1,4 @@
-import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
@@ -51,22 +50,17 @@ const compiledModules = modules.map((name) => {
   return result.outputText;
 }).join('\n');
 
-const mockupBase = source('ids/mockup-base.svg');
-const mockupBack = source('ids/mockup-back.svg');
-const mockupArt = [
-  ['id-card-front','id-card-back'],
-  ['driver-license-front','driver-license-back'],
-  ['passport'],
-  ['student-card-front'],
-].map(sides=>sides.map(name=>dataUri('ids/templates/'+name+'.svg','image/svg+xml')));
-const bundle = `'use strict';\n(()=>{\nconst MOCKUP_SVG_BASE=${JSON.stringify(mockupBase)}, MOCKUP_SVG_BACK=${JSON.stringify(mockupBack)}, MOCKUP_ART=${JSON.stringify(mockupArt)}, ART=${JSON.stringify(artwork)}, SVG=${JSON.stringify(icons)}, CARD_ART={0:{front:MOCKUP_ART[0][0],back:MOCKUP_ART[0][1]},1:{front:MOCKUP_ART[1][0],back:MOCKUP_ART[1][1]},2:{front:MOCKUP_ART[2][0]},3:{front:MOCKUP_ART[3][0]}};\n${compiledModules}\n})();`;
+const templateDir = 'src/web/ids/templates';
+const templateFiles = existsSync(templateDir) ? readdirSync(templateDir).filter((file) => file.endsWith('.svg')).sort() : [];
+const unused = templateFiles.filter((file) => !/^id-[1-4]-(front|back)\.svg$/.test(file));
+if (unused.length) console.warn(`Not used, rename to id-1-front.svg … id-4-back.svg: ${unused.join(', ')}`);
+const idTemplates = Object.fromEntries(templateFiles.map((file) => [file.slice(0, -4), read(`${templateDir}/${file}`)]));
+const bundle = `'use strict';\n(()=>{\nconst ID_TEMPLATES=${JSON.stringify(idTemplates).replaceAll('<', '\\u003c')}, ART=${JSON.stringify(artwork)}, SVG=${JSON.stringify(icons)};\n${compiledModules}\n})();`;
 new Function(bundle);
-const scriptHash = createHash('sha256').update(bundle.replace(/\r\n?/g, '\n')).digest('base64');
 const html = source('frame.html')
   .replace('/* STYLES */', () => css)
   .replace('<!-- CITY -->', () => source('city.svg'))
   .replace('/* CODE */', () => bundle)
-  .replace('#SCRIPT_HASH#', scriptHash)
   .replace('<!-- LICENSES -->', () => `<!--\n${license}\n-->`);
 
 mkdirSync('assets', { recursive: true });

@@ -19,7 +19,7 @@ npm run android   # Android SDK and emulator
 ## Install on an iPhone without Expo Go
 
 The native app includes its TypeScript UI, fonts, and ID artwork in the app bundle. An installed preview build opens as its own app and does not need the development server or a local network.
-On iPhone the app fills the screen. The sample cards and newly saved card images include a visible DEMO label.
+On iPhone the app fills the screen. The four sample IDs are fictional CTF cards and can be changed in the card editor.
 
 An iOS install build requires an Expo account, an Apple Developer Program membership, and the iPhone registered to that Apple team. From this project directory:
 
@@ -67,7 +67,7 @@ The `start`, `ios`, `android`, and `web` scripts build the shared HTML bundle fr
 - `App.web.tsx` — browser preview shell.
 - `src/web/*.ts` — shared app behavior, screen rendering, and data handling.
 - `src/web/*.css` — shared mobile UI styles and animations.
-- `src/web/id-cards/` — ID and driver’s license SVG templates.
+- `src/web/ids/` — card editor. Put your own card SVGs in `templates/` as `id-1-front.svg` … `id-4-back.svg`; they are the default cards and their text is editable. Any SVG up to 1 MB can also be imported in the editor; it is stored only on the device.
 - `scripts/build-web.mjs` — bundles the TypeScript app and local assets for Expo.
 
 Run `npm run typecheck` to build the bundle and check the Expo TypeScript shell.

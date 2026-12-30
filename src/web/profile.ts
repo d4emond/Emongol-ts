@@ -10,7 +10,7 @@ function profilePage(){
    </div></section>`;
   const slots=profileSlots();
   const documents=slots.length?`<div class="deck" tabindex="0" aria-label="Миний бичиг баримтууд" role="group">${slots.map((i,pos)=>
-    btn('doc:'+pos,summaryCard(i),'slide',albumTypes[i].name+(person.album[i]?' · Хувийн зураг · DEMO':' · SVG · DEMO'),'tabindex="-1"')).join('')}</div>`:
+    btn('doc:'+pos,summaryCard(i),'slide',cardTitle(i)+(mockShows(i)?' · CTF':' · Хувийн зураг · DEMO'),'tabindex="-1"')).join('')}</div>`:
     `<div class="content">${emptyAlbum()}</div>`;
   return `<div class="scroll profile"><div class="content">${account}${heading('Миний бичиг баримтууд',slots.length?'Удирдах':'','archiveStart','pill blue')}</div>`+
     documents+'<div class="content">'+(slots.length?`<div class="center">${btn('docs','Бүх бичиг баримтыг харах','flat view-all')}</div>`:'')+
@@ -43,7 +43,7 @@ function allDocs(){
   lockedCards=!state.showProfile;
   sub('Миний бичиг баримт',btn('hideDocs',`<span class="lead">${ic(lockedCards?'Eye':'EyeOff')}</span>
     <span class="flex">Бичиг баримтын<br>мэдээлэл</span><i class="lever"></i>`,'setting line card full docs-switch',lockedCards?'Мэдээлэл харуулах':'Мэдээлэл нуух',`role="switch" aria-checked="${lockedCards}"`)+
-    `<div class="stack ${lockedCards?'covered':''}">${profileSlots().map(i=>btn('enlarge:'+i,summaryCard(i)+'<span class="mask">'+ic('EyeOff')+albumTypes[i].name+'</span>','paper card',albumTypes[i].name+' · Демо')).join('')}</div>`,refresh());
+    `<div class="stack ${lockedCards?'covered':''}">${profileSlots().map(i=>btn('enlarge:'+i,summaryCard(i)+'<span class="mask">'+ic('EyeOff')+cardTitle(i)+'</span>','paper card',cardTitle(i)+' · Демо')).join('')}</div>`,refresh());
 }
 function toggleDocs(i,el){
   lockedCards=!lockedCards;
@@ -61,9 +61,9 @@ function positionSheet(){
   modal.style.maxHeight=(r.height-12)+'px';
 }
 function viewDoc(i){
-  if(!person?.album?.[i]?.front&&!CARD_ART[i])return;
+  if(!person?.album?.[i]?.front&&!mockShows(i))return;
   if(lockedCards&&$('.stack',page())){toast('Мэдээллээ эхлээд ил болгоно уу.');return}
-  const title=albumTypes[i].name;
+  const title=cardTitle(i);
   modal.className='sheet';modal.setAttribute('aria-label',title);
   modal.innerHTML=`<div class="grip">${btn('close','<i></i>','','Хаах')}</div>
    <div class="sheet-body">

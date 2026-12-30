@@ -178,7 +178,7 @@ window.addEventListener('keydown',event=>{
   if(slide&&['ArrowRight','ArrowLeft'].includes(event.key)){
     event.preventDefault();updateSlide(slide,event.key==='ArrowRight'?1:-1);
   }
-  if(event.target.matches('.deck')&&event.key==='Enter'){event.preventDefault();if(state.showProfile)viewDoc(loadedSlots()[selected]);else allDocs()}
+  if(event.target.matches('.deck')&&event.key==='Enter'){event.preventDefault();if(state.showProfile)viewDoc(profileSlots()[selected]);else allDocs()}
 });
 window.addEventListener('pagehide',lock);
 document.addEventListener('visibilitychange',()=>{

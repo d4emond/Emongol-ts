@@ -1,4 +1,6 @@
-// SVG-only fictional card studio. Fixed demo markings are part of the base SVG.
+// Card editor. Default designs are the project's own ids/templates/id-N-front.svg and id-N-back.svg.
+const mockTemplate=(card:number,side:number)=>ID_TEMPLATES['id-'+(card+1)+'-'+(side?'back':'front')];
+const mockTwoSided=(card:number)=>card===1||card===2||!!mockTemplate(card,1);
 type MockLayer = {
   id: string; kind: 'text'|'image'|'rect'|'ellipse'; x: number; y: number;
   w: number; h: number; angle: number; opacity: number; fill: string;
@@ -8,33 +10,13 @@ type MockLayer = {
 type MockCards = Record<string, Record<string, MockLayer[]>>;
 const mockFonts=['sans-serif','serif','monospace','Arial','Georgia','Verdana','Tahoma'];
 const mockCache=new WeakMap<object,MockCards>();
-let mockSeq=0;
-const mockId=()=>String(Date.now())+'-'+String(++mockSeq);
 const mockClone=<T>(value:T):T=>JSON.parse(JSON.stringify(value));
 const mockClamp=(n:number,min:number,max:number)=>Math.min(max,Math.max(min,Number.isFinite(n)?n:min));
-function mockDefault(card:number,side:number):MockLayer[]{
-  if(side){
-    const values=card===1?['2000-01-01','2005-01-01','Жишээ']:['2000-01-01','2005-01-01','Жишээ хаяг'];
-    return values.map((text,i)=>({
-      id:'back-value-'+i,kind:'text',text,x:340,y:215+i*72,w:100,h:50,
-      angle:0,opacity:1,fill:'#183f79',font:'sans-serif',size:27,bold:false
-    }));
-  }
-  const doc=new DOMParser().parseFromString(side?MOCKUP_SVG_BACK:MOCKUP_SVG_BASE,'image/svg+xml');
-  return Array.from(doc.querySelectorAll('[data-mock-kind]')).map(group=>{
-    const transform=group.getAttribute('transform')?.match(/translate\(([-\d.]+)\s+([-\d.]+)\)/);
-    const kind=group.getAttribute('data-mock-kind') as MockLayer['kind'];
-    const image=group.querySelector('image'),text=group.querySelector('text');
-    return {
-      id:group.getAttribute('data-mock-id')||mockId(),kind,
-      x:Number(transform?.[1]||0),y:Number(transform?.[2]||0),
-      w:Number(image?.getAttribute('width')||100),h:Number(image?.getAttribute('height')||50),
-      angle:0,opacity:1,fill:group.getAttribute('fill')||'#183f79',
-      ...(text?{text:text.textContent||'',size:Number(group.getAttribute('font-size')||27),
-        font:group.getAttribute('font-family')||'sans-serif',bold:group.getAttribute('font-weight')==='bold'}:{}),
-      ...(image?{src:image.getAttribute('href')||''}:{})
-    } as MockLayer;
-  });
+function mockDefault(side:number):MockLayer[]{
+  return mockNames(side).map((text,i)=>({
+    id:mockValueId(side,i),kind:'text',text,x:side?60:300,y:130+i*70,w:100,h:50,
+    angle:0,opacity:1,fill:'#183f79',font:'sans-serif',size:27,bold:false
+  }));
 }
 function mockSaved():MockCards{
   if(!person)return {};
@@ -42,22 +24,23 @@ function mockSaved():MockCards{
   if(!cards){
     cards={};
     try{
-      const stored=JSON.parse(localStorage.getItem('minii-svg-studio:'+String(person.login))||'{}');
+      const stored=JSON.parse(localStorage.getItem('minii-ctf-ids:'+String(person.login))||'{}');
       if(stored&&typeof stored==='object'&&!Array.isArray(stored))cards=stored;
     }catch{}
     mockCache.set(person,cards);
   }
   return cards;
 }
-function mockHas(card:number,side=0){return Array.isArray(mockSaved()[card]?.[side])}
-function mockIsLabel(layer:MockLayer){return /^(?:label-\d+|portrait-label)$/.test(layer.id)}
+function mockHas(card:number){return Object.keys(mockSaved()[card]||{}).length>0}
+// An uploaded photo wins over a template nobody has edited.
+function mockShows(card:number){return !!person&&(mockHas(card)||!!mockTemplate(card,0)&&!person.album?.[card])}
 function mockLayers(cards:MockCards,card:number,side:number):MockLayer[]{
-  const saved=cards[card]?.[side];
-  if(side){
-    const back=(saved||[]).filter(l=>l.id.startsWith('back-'));
-    return back.length?back:mockDefault(card,side);
-  }
-  return (saved||mockDefault(card,side)).filter(l=>!mockIsLabel(l)&&!l.id.startsWith('back-'));
+  return cards[card]?.[side]||mockDefault(side);
+}
+// Photos may hang over any edge; 40 units stay on the card so they can be grabbed again.
+function mockPlace(l:MockLayer,x:number,y:number){
+  const image=l.kind==='image';
+  return {x:mockClamp(x,image?40-l.w:0,image?960:1000),y:mockClamp(y,image?40-l.h:0,image?550:620)};
 }
 function mockCropBox(l:MockLayer){
   const w=mockClamp(l.w,1,1000),h=mockClamp(l.h,1,620);
@@ -71,7 +54,7 @@ async function mockImageDimensions(src:string){
   return {iw:image.naturalWidth,ih:image.naturalHeight};
 }
 function mockMarkup(layer:MockLayer,selected=false,editing=false):string{
-  const x=mockClamp(layer.x,0,1000),y=mockClamp(layer.y,0,620);
+  const {x,y}=mockPlace(layer,layer.x,layer.y);
   const w=mockClamp(layer.w,1,1000),h=mockClamp(layer.h,1,620);
   const opacity=mockClamp(layer.opacity,0,1),angle=mockClamp(layer.angle,-180,180);
   const fill=/^#[0-9a-f]{6}$/i.test(layer.fill)?layer.fill:'#183f79';
@@ -98,18 +81,43 @@ function mockMarkup(layer:MockLayer,selected=false,editing=false):string{
   return '<g '+(editing?'data-layer="'+esc(layer.id)+'" class="mock-layer'+(selected?' selected':'')+'" ':'')+
     'transform="translate('+x+' '+y+') rotate('+angle+')" opacity="'+opacity+'">'+hit+content+outline+'</g>';
 }
-function mockSvg(layers:MockLayer[],selected='',editing=false,card=0,side=0){
-  const art=MOCKUP_ART[card]?.[side]||MOCKUP_ART[0][0];
-  const background='<image width="1000" height="620" preserveAspectRatio="xMidYMid meet" href="'+art+'" xlink:href="'+art+'"/>';
-  const content=layers.filter(l=>side?l.id.startsWith('back-'):!l.id.startsWith('back-')).map(l=>mockMarkup(l,l.id===selected,editing)).join('');
-  const frame=MOCKUP_SVG_BASE.replaceAll('<rect width="1000" height="80" fill="#183f79"/>','')
-    .replace(/<text x="26" y="51"[\s\S]*?<\/text>/,'')
-    .replace(/<text x="974" y="51"[\s\S]*?<\/text>/,'');
-  return frame.replace(/<!-- LAYERS -->[\s\S]*?<!-- END LAYERS -->/,()=>
-    background+(editing?'<g class="mock-edit-layers">'+content+'</g>':content));
+const mockDesignId=(side:number)=>side?'back-design':'design';
+const mockEditId=(side:number,i:number)=>(side?'back-':'')+'edit-'+i;
+function mockDesign(layers:MockLayer[],card:number,side:number){
+  const own=layers.find(l=>l.id===mockDesignId(side))?.src;
+  const source=own?new TextDecoder().decode(Uint8Array.from(atob(own.split(',')[1]),c=>c.charCodeAt(0))):
+    mockTemplate(card,side)||'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620"/>';
+  const doc=new DOMParser().parseFromString(source,'image/svg+xml'),texts:Text[]=[];
+  const walker=doc.createTreeWalker(doc,NodeFilter.SHOW_TEXT);
+  while(walker.nextNode()){
+    const node=walker.currentNode as Text;
+    if(node.data.trim()&&node.parentElement?.closest('text'))texts.push(node);
+  }
+  return {doc,texts};
+}
+// The design is drawn as an image, so scripts and links inside it never run.
+function mockBase(layers:MockLayer[],card:number,side:number){
+  const {doc,texts}=mockDesign(layers,card,side);
+  texts.forEach((node,i)=>{const edit=layers.find(l=>l.id===mockEditId(side,i));if(edit)node.data=edit.text||''});
+  const src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(doc));
+  return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 620" width="1000" height="620">'+
+    '<defs><clipPath id="design-clip"><rect width="1000" height="620" rx="26"/></clipPath></defs><g clip-path="url(#design-clip)">'+
+    '<rect width="1000" height="620" fill="#fff"/><image width="1000" height="620" href="'+esc(src)+'"/><!-- LAYERS --><!-- END LAYERS -->'+
+    '<g pointer-events="none"><rect y="594" width="1000" height="26" fill="#1b2559"/><text x="500" y="613" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="bold" fill="#fff">CTF · NOT A REAL ID</text></g></g></svg>';
+}
+const mockAdded=(l:MockLayer)=>/^(?:back-)?text-\d+$/.test(l.id);
+// The extra fields are only for designs that have no text of their own.
+function mockVisible(layers:MockLayer[],card:number,side:number){
+  const ownText=mockDesign(layers,card,side).texts.length>0;
+  return layers.filter(l=>l.id===mockPhotoId(side)?!!l.iw:mockAdded(l)||!ownText&&/^(?:back-)?value-\d+$/.test(l.id));
+}
+function mockSvg(layers:MockLayer[],card:number,side:number,selected='',editing=false){
+  const content=mockVisible(layers,card,side).map(l=>mockMarkup(l,l.id===selected,editing)).join('');
+  return mockBase(layers,card,side).replace(/<!-- LAYERS -->[\s\S]*?<!-- END LAYERS -->/,()=>
+    (editing?'<g class="mock-edit-layers">'+content+'</g>':content));
 }
 function mockCardSrc(card:number,side=0){
-  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(mockSvg(mockLayers(mockSaved(),card,side),'',false,card,side));
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(mockSvg(mockLayers(mockSaved(),card,side),card,side));
 }
 function mockAdjustTextBounds(stage:Element){
   for(const group of $$('.mock-layer',stage)){
@@ -124,8 +132,8 @@ function mockAdjustTextBounds(stage:Element){
     }catch{}
   }
 }
-async function mockReadSvg(file:File):Promise<string>{
-  if(file.size>400000)throw Error('SVG size');
+async function mockReadSvg(file:File,max=400000):Promise<string>{
+  if(file.size>max)throw Error('SVG size');
   const source=await file.text(),doc=new DOMParser().parseFromString(source,'image/svg+xml');
   if(doc.querySelector('parsererror')||doc.documentElement.localName!=='svg')throw Error('SVG format');
   const bytes=new TextEncoder().encode(source);
@@ -144,50 +152,30 @@ function mockShowProfile(card:number){
   const position=profileSlots().indexOf(card);if(position>=0)selected=position;
   offsets[3]=0;rootTab(3);
 }
-const mockFieldNames=['Овог','Эцэг эхийн нэр','Нэр','Хүйс','Төрсөн он сар өдөр','Иргэний бүртгэлийн дугаар'];
-function mockNames(card:number,side:number){
-  return side?(card===1?['Олгосон огноо','Хүчинтэй хугацаа','Ангилал']:
-    ['Олгосон он, сар, өдөр','Хүчинтэй хугацаа','Хаяг']):mockFieldNames;
-}
+const mockFieldNames=['Овог','Баг','Нэр','Үүрэг','Огноо','CTF дугаар'];
+function mockNames(side:number){return side?['Олгосон огноо','Дуусах огноо','Тэмдэглэл']:mockFieldNames}
 const mockValueId=(side:number,i:number)=>(side?'back-value-':'value-')+i;
 const mockPhotoId=(side:number)=>side?'back-portrait':'portrait';
 function mockupEditorPage(index=0){
   let card=Number.isInteger(index)&&index>=0&&index<4?index:0,side=0,selected='value-0',drag:any=null,cropMode=false;
   let drafts:MockCards=mockClone(mockSaved());
-  const sides=()=>card<2?2:1,normalized=new Set<string>();
+  const sides=()=>mockTwoSided(card)?2:1;
   function face():MockLayer[]{
     if(!drafts[card])drafts[card]={};
-    if(!drafts[card][side])drafts[card][side]=mockDefault(card,side);
-    const items=drafts[card][side],key=card+'-'+side;
-    if(normalized.has(key))return items;
-    for(let i=items.length-1;i>=0;i--)if(mockIsLabel(items[i]))items.splice(i,1);
-    const defaults=mockDefault(card,side);
-    // Keep previously saved positions and recover values from older combined fields.
-    mockFieldNames.forEach((name,i)=>{
-      const id='value-'+i,label='label-'+i;
-      if(!items.some(l=>l.id===id)){
-        const old=items.find(l=>l.kind==='text'&&String(l.text||'').startsWith(name+' · '));
-        if(old){old.id=id;old.text=String(old.text).slice(name.length+3)}
-        else {const d=defaults.find(l=>l.id===id);if(d)items.push(d)}
-      }
-    });
-    if(!items.some(l=>l.id==='portrait')){
-      const old=items.find(l=>l.kind==='image');
-      if(old)old.id='portrait';
-      else {const d=defaults.find(l=>l.id==='portrait');if(d)items.push(d)}
-    }
-    normalized.add(key);return items;
+    return drafts[card][side]||=mockDefault(side);
   }
   const layer=(id:string)=>face().find(l=>l.id===id);
   const node=sub('SVG · Мэдээлэл засах',
     '<div class="mock-studio">'+
     '<div class="card mock-preview"><label>Загвар<select class="mock-card-select">'+
-    ['Иргэний жишээ карт','Жолоочийн жишээ карт','Паспортын жишээ','Оюутны жишээ карт'].map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')+
+    ['ID 1','ID 2','ID 3','ID 4'].map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')+
     '</select></label><div class="mock-sides"><button type="button" data-face="0">Урд тал</button><button type="button" data-face="1">Ар тал</button></div>'+
     '<div class="mock-stage" tabindex="0" aria-label="SVG засварлах талбар"></div>'+
     '<small>Текст эсвэл зургийг чирж байрлуулна. Сумтай товчоор нарийн хөдөлгөнө.</small></div>'+
-    '<div class="card mock-tools"><h3>Картын мэдээлэл</h3><div class="mock-fields"></div>'+
+    '<div class="card mock-tools"><h3>Картын мэдээлэл</h3><div class="mock-fields"></div><div class="mock-actions"><button type="button" class="mock-add-text">+ Текст нэмэх</button></div>'+
     '<label class="mock-upload"><span class="mock-photo-label">Цээж зураг оруулах</span><input class="mock-photo" type="file" accept=".svg,image/svg+xml,image/jpeg,image/png,image/webp"></label>'+
+    '<label class="mock-upload"><span>Өөрийн SVG загвар оруулах</span><input class="mock-design" type="file" accept=".svg,image/svg+xml"></label>'+
+    '<small>Загвар зөвхөн энэ төхөөрөмжид хадгалагдана.</small>'+
     '<p class="mock-error" role="alert" hidden></p></div>'+
     '<div class="card mock-tools"><h3>Фонт ба байрлал</h3><label>Фонт засах талбар<select class="mock-font-field"></select></label><div class="mock-inspector"></div></div>'+
     '<div class="mock-actions"><button type="button" class="mock-reset">Анхны загвар</button>'+
@@ -196,32 +184,35 @@ function mockupEditorPage(index=0){
   const stage=$('.mock-stage',node),fields=$('.mock-fields',node),inspector=$('.mock-inspector',node);
   const error=$('.mock-error',node),chooseCard=$('.mock-card-select',node),photo=$('.mock-photo',node) as HTMLInputElement;
   const fontField=$('.mock-font-field',node) as HTMLSelectElement;
+  const texts=()=>mockDesign(face(),card,side).texts;
   function fontOptions(){
-    fontField.innerHTML=mockNames(card,side).map((name,i)=>'<option value="'+mockValueId(side,i)+'">'+esc(name)+'</option>').join('');
+    const own=texts().length>0,list=mockVisible(face(),card,side).filter(l=>l.kind==='text');
+    fontField.innerHTML=list.map(l=>'<option value="'+l.id+'">'+esc(mockAdded(l)?l.text||'Текст':mockNames(side)[Number(l.id.split('-').pop())])+'</option>').join('');
+    fontField.parentElement!.hidden=own&&!list.length;
   }
   let stageFace='';
   function preview(){
     const key=card+'-'+side,group=$('.mock-edit-layers',stage);
-    if(stageFace===key&&group)group.innerHTML=face().map(l=>mockMarkup(l,l.id===selected,true)).join('');
-    else{stage.innerHTML=mockSvg(face(),selected,true,card,side);stageFace=key}
+    if(stageFace===key&&group)group.innerHTML=mockVisible(face(),card,side).map(l=>mockMarkup(l,l.id===selected,true)).join('');
+    else{stage.innerHTML=mockSvg(face(),card,side,selected,true);stageFace=key}
     mockAdjustTextBounds(stage);
-    $('svg',stage)?.setAttribute('aria-label','DEMO · FAKE');
+    $('svg',stage)?.setAttribute('aria-label','ID '+(card+1));
   }
   function field(label:string,key:string,value:any,type='number',attrs=''){
     return '<label>'+label+'<input data-prop="'+key+'" type="'+type+'" value="'+esc(value)+'" '+attrs+'></label>';
   }
   function inspect(){
-    const l=layer(selected);
+    const l=mockVisible(face(),card,side).find(l=>l.id===selected);
     if(!l){inspector.innerHTML='<p>Текст эсвэл зураг сонгоно уу.</p>';return}
     let html='';
     if(l.kind==='text'){
-      if(/^(?:back-)?value-\d+$/.test(l.id))fontField.value=l.id;
+      fontField.value=l.id;
       html+='<label>Фонт<select data-prop="font">'+mockFonts.map(f=>'<option'+(f===l.font?' selected':'')+'>'+f+'</option>').join('')+'</select></label>';
       html+=field('Үсгийн хэмжээ','size',l.size||27,'number','min="8" max="160"');
       html+=field('Өнгө','fill',l.fill,'color');
       html+='<label class="mock-check"><input data-prop="bold" type="checkbox" '+(l.bold?'checked':'')+'> Тод</label>';
     }
-    html+=field('X','x',l.x,'number','min="0" max="1000"')+field('Y','y',l.y,'number','min="0" max="620"');
+    html+=field('X','x',l.x)+field('Y','y',l.y);
     if(l.kind==='image'){
       html+=field('Өргөн','w',l.w,'number','min="1" max="1000"')+field('Өндөр','h',l.h,'number','min="1" max="620"');
       html+='<button type="button" class="mock-crop-toggle" aria-pressed="'+cropMode+'">Зураг тайрах</button>';
@@ -236,8 +227,13 @@ function mockupEditorPage(index=0){
   }
   function select(id:string){selected=id;preview();inspect()}
   function renderFields(){
-    fields.innerHTML=mockNames(card,side).map((name,i)=>'<label>'+esc(name)+
-      '<input type="text" data-value="'+i+'" maxlength="160" value="'+esc(layer(mockValueId(side,i))?.text||'')+'"></label>').join('');
+    const own=texts();
+    const list=own.length?own.map((node,i)=>[node.data.trim(),layer(mockEditId(side,i))?.text??node.data]):
+      mockNames(side).map((name,i)=>[name,layer(mockValueId(side,i))?.text||'']);
+    fields.innerHTML=list.map(([name,value],i)=>'<label>'+esc(name)+
+      '<input type="text" data-value="'+i+'" maxlength="160" value="'+esc(value)+'"></label>').join('')+
+      face().filter(mockAdded).map(l=>'<div><label>Нэмсэн текст<input type="text" data-text="'+esc(l.id)+'" maxlength="160" value="'+esc(l.text||'')+'"></label>'+
+        '<div class="mock-actions"><button type="button" data-remove="'+esc(l.id)+'">Устгах</button></div></div>').join('');
   }
   function refresh(){
     chooseCard.value=String(card);
@@ -249,12 +245,35 @@ function mockupEditorPage(index=0){
   }
   chooseCard.onchange=()=>{card=Number(chooseCard.value);side=0;selected='value-0';cropMode=false;refresh()};
   for(const b of $$('.mock-sides button',node))b.onclick=()=>{side=Number(b.dataset.face);selected=mockValueId(side,0);cropMode=false;refresh()};
+  fontField.onchange=()=>select(fontField.value);
   fields.addEventListener('focusin',e=>{
-    const input=e.target as HTMLInputElement;if(input.dataset.value!==undefined)select(mockValueId(side,Number(input.dataset.value)));
+    const input=e.target as HTMLInputElement;
+    if(input.dataset.text)select(input.dataset.text);
+    else if(input.dataset.value!==undefined&&!texts().length)select(mockValueId(side,Number(input.dataset.value)));
   });
   fields.addEventListener('input',e=>{
-    const input=e.target as HTMLInputElement,l=layer(mockValueId(side,Number(input.dataset.value)));
+    const input=e.target as HTMLInputElement,i=Number(input.dataset.value);
+    if(input.dataset.text){layer(input.dataset.text)!.text=input.value;preview();return}
+    if(texts().length){
+      const id=mockEditId(side,i),old=layer(id);
+      if(old)old.text=input.value;
+      else face().push({id,kind:'text',text:input.value,x:0,y:0,w:1,h:1,angle:0,opacity:1,fill:'#183f79'});
+      stageFace='';preview();return;
+    }
+    const l=layer(mockValueId(side,i));
     if(l){l.text=input.value;preview()}
+  });
+  $('.mock-add-text',node).onclick=()=>{
+    const added=face().filter(mockAdded),prefix=side?'back-text-':'text-';
+    const n=Math.max(-1,...added.map(l=>Number(l.id.split('-').pop())))+1;
+    face().push({id:prefix+n,kind:'text',text:'Текст',x:400,y:mockClamp(120+added.length*45,0,540),w:100,h:50,
+      angle:0,opacity:1,fill:'#183f79',font:'sans-serif',size:27,bold:false});
+    selected=prefix+n;cropMode=false;refresh();$('[data-text="'+selected+'"]',fields)?.focus();
+  };
+  fields.addEventListener('click',e=>{
+    const id=(e.target as HTMLElement).dataset.remove;if(!id)return;
+    drafts[card][side]=face().filter(l=>l.id!==id);
+    selected=mockValueId(side,0);refresh();
   });
   photo.onchange=async()=>{
     const file=photo.files?.[0],c=card,s=side;photo.value='';if(!file)return;
@@ -262,9 +281,22 @@ function mockupEditorPage(index=0){
       const src=await mockReadImage(file);if(!node.isConnected||card!==c||side!==s)return;
       const dimensions=await mockImageDimensions(src);if(!node.isConnected||card!==c||side!==s)return;
       const id=mockPhotoId(side);let l=layer(id);
-      if(!l){l={id,kind:'image',x:460,y:390,w:80,h:100,angle:0,opacity:1,fill:'#183f79'};face().push(l)}
-      Object.assign(l,dimensions,{src,zoom:1,panX:0,panY:0});error.hidden=true;select(id);cropMode=true;inspect();
+      if(!l){l={id,kind:'image',x:395,y:160,w:210,h:265,angle:0,opacity:1,fill:'#183f79'};face().push(l)}
+      Object.assign(l,dimensions,{src,zoom:1,panX:0,panY:0});error.hidden=true;cropMode=false;select(id);
     }catch{error.textContent='SVG, JPG, PNG эсвэл WebP зураг сонгоно уу.';error.hidden=false}
+  };
+  const designInput=$('.mock-design',node) as HTMLInputElement;
+  designInput.onchange=async()=>{
+    const file=designInput.files?.[0],c=card,s=side;designInput.value='';if(!file)return;
+    try{
+      const src=await mockReadSvg(file,1000000),image=new Image();image.src=src;await image.decode();
+      if(!node.isConnected||card!==c||side!==s)return;
+      const id=mockDesignId(side);
+      const edit=new RegExp('^'+mockEditId(side,0).slice(0,-1)+'\\d+$');
+      const items=face().filter(l=>l.id!==id&&!edit.test(l.id));
+      items.unshift({id,kind:'image',src,x:0,y:0,w:1000,h:620,angle:0,opacity:1,fill:'#183f79'});
+      drafts[card][side]=items;stageFace='';error.hidden=true;selected=mockValueId(side,0);refresh();
+    }catch{error.textContent='1 MB-аас бага SVG файл сонгоно уу.';error.hidden=false}
   };
   inspector.oninput=e=>{
     const input=e.target as HTMLInputElement,l=layer(selected),key=input.dataset.prop;if(!l||!key)return;
@@ -272,7 +304,7 @@ function mockupEditorPage(index=0){
     if(key==='bold')obj[key]=input.checked;
     else if(['x','y','w','h','size','angle','zoom','panX','panY'].includes(key)){
       if(input.value==='')return;
-      const ranges:any={x:[0,1000],y:[0,620],w:[1,1000],h:[1,620],size:[8,160],angle:[-180,180],zoom:[1,5],panX:[-1,1],panY:[-1,1]};
+      const ranges:any={x:[-1000,1000],y:[-620,620],w:[1,1000],h:[1,620],size:[8,160],angle:[-180,180],zoom:[1,5],panX:[-1,1],panY:[-1,1]};
       obj[key]=mockClamp(Number(input.value),...ranges[key]);
     }else obj[key]=input.value;
     preview();
@@ -301,7 +333,7 @@ function mockupEditorPage(index=0){
       for(const k of ['panX','panY']){const input=$('[data-prop="'+k+'"]',inspector);if(input)input.value=String((l as any)[k])}
       return;
     }
-    l.x=Math.round(mockClamp(drag.x+p.x-drag.px,0,1000));l.y=Math.round(mockClamp(drag.y+p.y-drag.py,0,620));
+    Object.assign(l,mockPlace(l,Math.round(drag.x+p.x-drag.px),Math.round(drag.y+p.y-drag.py)));
     preview();
     for(const k of ['x','y']){const input=$('[data-prop="'+k+'"]',inspector);if(input)input.value=String((l as any)[k])}
   });
@@ -311,17 +343,22 @@ function mockupEditorPage(index=0){
     const delta:any={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]},l=layer(selected);
     if(!delta[e.key]||!l)return;
     e.preventDefault();e.stopPropagation();const [dx,dy]=delta[e.key],n=e.shiftKey?10:1;
-    l.x=mockClamp(l.x+dx*n,0,1000);l.y=mockClamp(l.y+dy*n,0,620);preview();inspect();
+    Object.assign(l,mockPlace(l,l.x+dx*n,l.y+dy*n));preview();inspect();
   });
-  $('.mock-reset',node).onclick=()=>{drafts[card][side]=mockDefault(card,side);selected=mockValueId(side,0);cropMode=false;refresh()};
+  $('.mock-reset',node).onclick=()=>{stageFace='';drafts[card][side]=mockDefault(side);selected=mockValueId(side,0);cropMode=false;refresh()};
   $('.mock-export',node).onclick=()=>{
-    const blob=new Blob([mockSvg(face(),'',false,card,side)],{type:'image/svg+xml'}),url=URL.createObjectURL(blob),a=document.createElement('a');
-    a.href=url;a.download='demo-card-'+card+'-'+(side?'back':'front')+'.svg';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+    const blob=new Blob([mockSvg(face(),card,side)],{type:'image/svg+xml'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='id-'+(card+1)+'-'+(side?'back':'front')+'.svg';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
   };
   $('.mock-save',node).onclick=()=>{
-    const saved=mockSaved();Object.assign(saved,mockClone(drafts));
+    const saved=mockSaved();
+    // Sides that were only viewed or reset are not saved.
+    for(const c in drafts){
+      saved[c]=mockClone(drafts[c]);
+      for(const s in saved[c])if(JSON.stringify(saved[c][s])===JSON.stringify(mockDefault(Number(s))))delete saved[c][s];
+    }
     let persisted=true;
-    try{localStorage.setItem('minii-svg-studio:'+String(person.login),JSON.stringify(saved))}catch{persisted=false}
+    try{localStorage.setItem('minii-ctf-ids:'+String(person.login),JSON.stringify(saved))}catch{persisted=false}
     toast(persisted?'Профайлд хадгаллаа.':'Энэ удаагийн сессэд хадгаллаа.');
     mockShowProfile(card);
   };

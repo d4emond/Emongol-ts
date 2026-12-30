@@ -2,7 +2,9 @@ const loadedSlots=()=>albumTypes.map((_,i)=>i).filter(i=>person?.album?.[i]);
 const albumCount=()=>loadedSlots().reduce((n,i)=>n+albumTypes[i].sides,0);
 const galleryName='Хувийн зургийн архив';
 const albumHint='Зөвхөн энэ төхөөрөмжид хадгална. Энэ бүртгэлээр нэвтэрсэн хүн бүр зургийг үзэх боломжтой.';
-const profileSlots=()=>albumTypes.map((_,i)=>i).filter(i=>person?.album?.[i]||CARD_ART[i]);
+const profileSlots=()=>albumTypes.map((_,i)=>i).filter(i=>person?.album?.[i]||mockShows(i));
+const cardTitle=i=>mockShows(i)?'ID '+(i+1):albumTypes[i].name;
+const showsBack=i=>mockShows(i)?mockTwoSided(i):allowsBack(i);
 function emptyAlbum(){
   if(person.errors.length===4)return `<div class="album-empty card">${ic('CircleAlert')}<h3>Зургийн санг нээж чадсангүй</h3><p>${storageMessage}</p></div>`;
   return `<div class="album-empty card"><span class="album-orb">${ic('Image')}</span>
@@ -14,22 +16,18 @@ function cardPhoto(src,alt,cls=''){
   return `<img class="${cls}" draggable="false" alt="${esc(alt)}" src="${src}">`;
 }
 function summaryCard(i){
-  if(mockHas(i))return '<span class="summary-tile">'+cardPhoto(mockCardSrc(i),albumTypes[i].name+' · DEMO')+'</span>';
+  if(mockShows(i))return '<span class="summary-tile">'+cardPhoto(mockCardSrc(i),cardTitle(i)+' · CTF')+'</span>';
   const src=person.album[i]?.front;
-  if(src)return `<span class="summary-tile">${cardPhoto(src,photoAlt(i,false))}</span>`;
-  const template=CARD_ART[i]?mockCardSrc(i):null;
-  return template?`<span class="summary-tile">${cardPhoto(template,albumTypes[i].name+' · DEMO')}</span>`:'';
+  return src?`<span class="summary-tile">${cardPhoto(src,photoAlt(i,false))}</span>`:'';
 }
 function tileDisplay(i){
-  const card=person?.album?.[i],template=CARD_ART[i];
-  const edited=mockHas(i);
-  const isTemplate=edited||!card?.front;
+  const card=person?.album?.[i],isTemplate=mockShows(i);
   const frontSrc=isTemplate?mockCardSrc(i):card?.front;
-  const backSrc=isTemplate&&template?.back?mockCardSrc(i,1):card?.back||template?.back;
-  const frontImage=cardPhoto(frontSrc,photoAlt(i,false)+(isTemplate?' · DEMO':''),'sheet-photo');
-  if(!allowsBack(i))return `<div class="single-tile">${frontImage}</div>`;
+  const backSrc=!showsBack(i)?'':isTemplate?mockCardSrc(i,1):card?.back;
+  const frontImage=cardPhoto(frontSrc,(isTemplate?cardTitle(i)+' · Урд тал':photoAlt(i,false)),'sheet-photo');
+  if(!showsBack(i))return `<div class="single-tile">${frontImage}</div>`;
   const front=`<span class="flip-face flip-face--front">${frontImage}</span>`;
-  const back=`<span class="flip-face flip-face--back">${cardPhoto(backSrc,photoAlt(i,true)+(isTemplate?' · DEMO':''),'sheet-photo')}</span>`;
+  const back=`<span class="flip-face flip-face--back">${cardPhoto(backSrc,(isTemplate?cardTitle(i)+' · Ар тал':photoAlt(i,true)),'sheet-photo')}</span>`;
   return btn('flip',`<span class="flip-inner">${front}${back}</span>`,'flip','Ар талыг харуулах',`aria-pressed="false" data-slot="${i}" data-template="${isTemplate}"`)+
     '<span class="photo-position" aria-hidden="true"><i></i><i></i></span>'+
     '<div class="photo-warning warn" hidden role="alert"></div>';
@@ -38,8 +36,7 @@ function tileDisplay(i){
 async function flipPhoto(_,button){
   if(!button||!modal.open||button!==$('.flip',modal))return;
   const i=Number(button.dataset.slot),card=person?.album?.[i];
-  const template=CARD_ART[i];
-  if(!allowsBack(i)||(!mockHas(i)&&((!card?.front&&!template)||(card?.front&&!card.back))))return;
+  if(!showsBack(i)||(!mockShows(i)&&!card?.back))return;
   if(button.pendingFlip){
     button.pendingFlip=null;button.removeAttribute('aria-busy');return;
   }
@@ -175,7 +172,6 @@ function photoEditor(i){
   const sides=allowsBack(i)?['front','back']:['front'];
   const title=side=>side==='front'?'Урд тал':'Ар тал';
   const preview=side=>draft[side]?cardPhoto(draft[side],title(side)):
-    CARD_ART[i]?.[side]?`<span class="side-template"><img src="${CARD_ART[i][side]}" alt="${title(side)} · DEMO"><small>DEMO · өөрийн зураг нэмэх</small></span>`:
     `<span>${ic('Image')} Зураг сонгох</span>`;
   const section=side=>`<label class="card side-picker">
     <span class="side-title"><b>${title(side)}</b><span class="choice-label">${draft[side]?'Солих':'Нэмэх'}</span></span>
