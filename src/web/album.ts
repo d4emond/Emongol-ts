@@ -3,8 +3,7 @@ const albumCount=()=>loadedSlots().reduce((n,i)=>n+albumTypes[i].sides,0);
 const galleryName='Хувийн зургийн архив';
 const albumHint='Зөвхөн энэ төхөөрөмжид хадгална. Энэ бүртгэлээр нэвтэрсэн хүн бүр зургийг үзэх боломжтой.';
 const profileSlots=()=>albumTypes.map((_,i)=>i).filter(i=>person?.album?.[i]||mockShows(i));
-const cardTitle=i=>mockShows(i)?'ID '+(i+1):albumTypes[i].name;
-const showsBack=i=>mockShows(i)?mockTwoSided(i):allowsBack(i);
+const cardTitle=i=>mockShows(i)?mockCardNames[i]:albumTypes[i].name;
 function emptyAlbum(){
   if(person.errors.length===4)return `<div class="album-empty card">${ic('CircleAlert')}<h3>Зургийн санг нээж чадсангүй</h3><p>${storageMessage}</p></div>`;
   return `<div class="album-empty card"><span class="album-orb">${ic('Image')}</span>
@@ -23,9 +22,9 @@ function summaryCard(i){
 function tileDisplay(i){
   const card=person?.album?.[i],isTemplate=mockShows(i);
   const frontSrc=isTemplate?mockCardSrc(i):card?.front;
-  const backSrc=!showsBack(i)?'':isTemplate?mockCardSrc(i,1):card?.back;
+  const backSrc=!allowsBack(i)?'':isTemplate?mockCardSrc(i,1):card?.back;
   const frontImage=cardPhoto(frontSrc,(isTemplate?cardTitle(i)+' · Урд тал':photoAlt(i,false)),'sheet-photo');
-  if(!showsBack(i))return `<div class="single-tile">${frontImage}</div>`;
+  if(!allowsBack(i))return `<div class="single-tile">${frontImage}</div>`;
   const front=`<span class="flip-face flip-face--front">${frontImage}</span>`;
   const back=`<span class="flip-face flip-face--back">${cardPhoto(backSrc,(isTemplate?cardTitle(i)+' · Ар тал':photoAlt(i,true)),'sheet-photo')}</span>`;
   return btn('flip',`<span class="flip-inner">${front}${back}</span>`,'flip','Ар талыг харуулах',`aria-pressed="false" data-slot="${i}" data-template="${isTemplate}"`)+
@@ -36,7 +35,7 @@ function tileDisplay(i){
 async function flipPhoto(_,button){
   if(!button||!modal.open||button!==$('.flip',modal))return;
   const i=Number(button.dataset.slot),card=person?.album?.[i];
-  if(!showsBack(i)||(!mockShows(i)&&!card?.back))return;
+  if(!allowsBack(i)||(!mockShows(i)&&!card?.back))return;
   if(button.pendingFlip){
     button.pendingFlip=null;button.removeAttribute('aria-busy');return;
   }

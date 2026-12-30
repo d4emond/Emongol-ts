@@ -8,6 +8,7 @@
 .mock-stage{border-radius:12px;overflow:hidden;background:#f8eadb;line-height:0;touch-action:none;outline-offset:2px}
 .mock-stage>svg{width:100%;height:auto;display:block;touch-action:none;user-select:none}
 .mock-layer{cursor:move}
+.mock-resize{cursor:nwse-resize}
 .mock-outline{stroke:#0074ff;stroke-width:2;stroke-dasharray:6 4;vector-effect:non-scaling-stroke;pointer-events:none;opacity:0}
 .mock-layer:hover>.mock-outline,.mock-layer.selected>.mock-outline{opacity:1}
 .mock-layer:hover>.mock-outline{stroke:#00a49b}

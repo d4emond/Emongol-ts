@@ -52,8 +52,8 @@ const compiledModules = modules.map((name) => {
 
 const templateDir = 'src/web/ids/templates';
 const templateFiles = existsSync(templateDir) ? readdirSync(templateDir).filter((file) => file.endsWith('.svg')).sort() : [];
-const unused = templateFiles.filter((file) => !/^id-[1-4]-(front|back)\.svg$/.test(file));
-if (unused.length) console.warn(`Not used, rename to id-1-front.svg … id-4-back.svg: ${unused.join(', ')}`);
+const unused = templateFiles.filter((file) => !/^id-[12]-(front|back)\.svg$/.test(file));
+if (unused.length) console.warn(`Not used, rename to id-1-front.svg, id-1-back.svg, id-2-front.svg or id-2-back.svg: ${unused.join(', ')}`);
 const idTemplates = Object.fromEntries(templateFiles.map((file) => [file.slice(0, -4), read(`${templateDir}/${file}`)]));
 const bundle = `'use strict';\n(()=>{\nconst ID_TEMPLATES=${JSON.stringify(idTemplates).replaceAll('<', '\\u003c')}, ART=${JSON.stringify(artwork)}, SVG=${JSON.stringify(icons)};\n${compiledModules}\n})();`;
 new Function(bundle);
