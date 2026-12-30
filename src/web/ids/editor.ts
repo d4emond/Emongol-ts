@@ -1,4 +1,9 @@
 // Card editor. Default designs are the project's own ids/templates/id-N-front.svg and id-N-back.svg.
+const RENDER_WIDTH = 486;
+const RENDER_HEIGHT = 306;
+const CANVAS_WIDTH = 1000;
+const CANVAS_HEIGHT = 630;
+
 const mockTemplate = (card: number, side: number) =>
   ID_TEMPLATES['id-' + (card + 1) + '-' + (side ? 'back' : 'front')];
 const mockCardNames = ['Иргэний үнэмлэx', 'Жолоодоx эрхийн үнэмлэx'];
@@ -87,14 +92,14 @@ function mockLayers(cards: MockCards, card: number, side: number): MockLayer[] {
 function mockPlace(l: MockLayer, x: number, y: number) {
   const image = l.kind === 'image';
   return {
-    x: mockClamp(x, image ? 40 - l.w : 0, image ? 960 : 1000),
-    y: mockClamp(y, image ? 40 - l.h : 0, image ? 550 : 620),
+    x: mockClamp(x, image ? 40 - l.w : 0, image ? CANVAS_WIDTH - 40 : CANVAS_WIDTH),
+    y: mockClamp(y, image ? 40 - l.h : 0, image ? CANVAS_HEIGHT - 70 : CANVAS_HEIGHT),
   };
 }
 
 function mockCropBox(l: MockLayer) {
-  const w = mockClamp(l.w, 1, 1000);
-  const h = mockClamp(l.h, 1, 620);
+  const w = mockClamp(l.w, 1, CANVAS_WIDTH);
+  const h = mockClamp(l.h, 1, CANVAS_HEIGHT);
   const iw = l.iw || w;
   const ih = l.ih || h;
   const scale = Math.max(w / iw, h / ih) * mockClamp(l.zoom || 1, 1, 5);
@@ -124,8 +129,8 @@ async function mockImageDimensions(src: string) {
 
 function mockMarkup(layer: MockLayer, selected = false, editing = false): string {
   const { x, y } = mockPlace(layer, layer.x, layer.y);
-  const w = mockClamp(layer.w, 1, 1000);
-  const h = mockClamp(layer.h, 1, 620);
+  const w = mockClamp(layer.w, 1, CANVAS_WIDTH);
+  const h = mockClamp(layer.h, 1, CANVAS_HEIGHT);
   const opacity = mockClamp(layer.opacity, 0, 1);
   const angle = mockClamp(layer.angle, -180, 180);
   const fill = /^#[0-9a-f]{6}$/i.test(layer.fill) ? layer.fill : '#183f79';
@@ -259,7 +264,12 @@ function mockDesign(layers: MockLayer[], card: number, side: number) {
   const own = layers.find((l) => l.id === mockDesignId(side))?.src;
   const source = own
     ? new TextDecoder().decode(Uint8Array.from(atob(own.split(',')[1]), (c) => c.charCodeAt(0)))
-    : mockTemplate(card, side) || '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620"/>';
+    : mockTemplate(card, side) ||
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' +
+        CANVAS_WIDTH +
+        ' ' +
+        CANVAS_HEIGHT +
+        '"/>';
   const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
   const texts: Text[] = [];
   const walker = doc.createTreeWalker(doc, NodeFilter.SHOW_TEXT);
@@ -281,9 +291,33 @@ function mockBase(layers: MockLayer[], card: number, side: number) {
     'data:image/svg+xml;charset=utf-8,' +
     encodeURIComponent(new XMLSerializer().serializeToString(doc));
   return (
-    '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 620" width="1000" height="620">' +
-    '<defs><clipPath id="design-clip"><rect width="1000" height="620" rx="26"/></clipPath></defs><g clip-path="url(#design-clip)">' +
-    '<rect width="1000" height="620" fill="#fff"/><image width="1000" height="620" href="' +
+    '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ' +
+    CANVAS_WIDTH +
+    ' ' +
+    CANVAS_HEIGHT +
+    '" width="' +
+    RENDER_WIDTH +
+    '" height="' +
+    RENDER_HEIGHT +
+    '" style="width:' +
+    RENDER_WIDTH +
+    'px;height:' +
+    RENDER_HEIGHT +
+    'px;display:block">' +
+    '<defs><clipPath id="design-clip"><rect width="' +
+    CANVAS_WIDTH +
+    '" height="' +
+    CANVAS_HEIGHT +
+    '" rx="26"/></clipPath></defs><g clip-path="url(#design-clip)">' +
+    '<rect width="' +
+    CANVAS_WIDTH +
+    '" height="' +
+    CANVAS_HEIGHT +
+    '" fill="#fff"/><image width="' +
+    CANVAS_WIDTH +
+    '" height="' +
+    CANVAS_HEIGHT +
+    '" href="' +
     esc(src) +
     '"/><!-- LAYERS --><!-- END LAYERS -->' +
     '</g></svg>'
@@ -399,7 +433,11 @@ function mockupEditorPage(index = 0) {
       '<div class="card mock-preview"><label>Загвар<select class="mock-card-select">' +
       mockCardNames.map((n, i) => '<option value="' + i + '">' + n + '</option>').join('') +
       '</select></label><div class="mock-sides"><button type="button" data-face="0">Урд тал</button><button type="button" data-face="1">Ар тал</button></div>' +
-      '<div class="mock-stage" tabindex="0" aria-label="SVG засварлах талбар"></div>' +
+      '<div class="mock-stage" tabindex="0" aria-label="SVG засварлах талбар" style="width:' +
+      RENDER_WIDTH +
+      'px;height:' +
+      RENDER_HEIGHT +
+      'px;overflow:hidden"></div>' +
       '<small>Текст эсвэл зургийг чирж байрлуулна. Сумтай товчоор нарийн хөдөлгөнө.</small></div>' +
       '<div class="card mock-tools"><h3>Картын мэдээлэл</h3><div class="mock-fields"></div><div class="mock-actions"><button type="button" class="mock-add-text">+ Текст нэмэх</button></div>' +
       '<label class="mock-upload"><span class="mock-photo-label">Цээж зураг оруулах</span><input class="mock-photo" type="file" accept=".svg,image/svg+xml,image/jpeg,image/png,image/webp"></label>' +
@@ -454,8 +492,15 @@ function mockupEditorPage(index = 0) {
       stage.innerHTML = mockSvg(face(), card, side, selected, true);
       stageFace = key;
     }
+    const svg = $('svg', stage) as SVGSVGElement | null;
+    if (svg) {
+      svg.setAttribute('width', String(RENDER_WIDTH));
+      svg.setAttribute('height', String(RENDER_HEIGHT));
+      svg.style.width = `${RENDER_WIDTH}px`;
+      svg.style.height = `${RENDER_HEIGHT}px`;
+      svg.setAttribute('aria-label', mockCardNames[card]);
+    }
     mockAdjustTextBounds(stage);
-    $('svg', stage)?.setAttribute('aria-label', mockCardNames[card]);
   }
 
   function field(label: string, key: string, value: any, type = 'number', attrs = '') {
@@ -499,8 +544,8 @@ function mockupEditorPage(index = 0) {
     html += field('X', 'x', l.x) + field('Y', 'y', l.y);
     if (l.kind === 'image') {
       html +=
-        field('Өргөн', 'w', l.w, 'number', 'min="1" max="1000"') +
-        field('Өндөр', 'h', l.h, 'number', 'min="1" max="620"');
+        field('Өргөн', 'w', l.w, 'number', 'min="1" max="' + CANVAS_WIDTH + '"') +
+        field('Өндөр', 'h', l.h, 'number', 'min="1" max="' + CANVAS_HEIGHT + '"');
       html +=
         '<button type="button" class="mock-crop-toggle" aria-pressed="' +
         cropMode +
@@ -657,7 +702,7 @@ function mockupEditorPage(index = 0) {
       kind: 'text',
       text: 'Текст',
       x: 400,
-      y: mockClamp(120 + added.length * 45, 0, 540),
+      y: mockClamp(120 + added.length * 45, 0, CANVAS_HEIGHT - 80),
       w: 100,
       h: 50,
       angle: 0,
@@ -740,8 +785,8 @@ function mockupEditorPage(index = 0) {
         src,
         x: 0,
         y: 0,
-        w: 1000,
-        h: 620,
+        w: CANVAS_WIDTH,
+        h: CANVAS_HEIGHT,
         angle: 0,
         opacity: 1,
         fill: '#183f79',
@@ -767,10 +812,10 @@ function mockupEditorPage(index = 0) {
     else if (['x', 'y', 'w', 'h', 'size', 'angle', 'zoom', 'panX', 'panY'].includes(key)) {
       if (input.value === '') return;
       const ranges: any = {
-        x: [-1000, 1000],
-        y: [-620, 620],
-        w: [1, 1000],
-        h: [1, 620],
+        x: [-CANVAS_WIDTH, CANVAS_WIDTH],
+        y: [-CANVAS_HEIGHT, CANVAS_HEIGHT],
+        w: [1, CANVAS_WIDTH],
+        h: [1, CANVAS_HEIGHT],
         size: [8, 160],
         angle: [-180, 180],
         zoom: [1, 5],
@@ -817,7 +862,7 @@ function mockupEditorPage(index = 0) {
       panY: l.panY || 0,
     };
     stage.setPointerCapture(e.pointerId);
-    stage.focus({ preventScroll: true }); //CLAUDE PISDA ERGU LALAR
+    stage.focus({ preventScroll: true });
     select(id);
   });
 
@@ -836,7 +881,7 @@ function mockupEditorPage(index = 0) {
           (dx * Math.sin(a) + dy * Math.cos(a)) * drag.h) /
           (drag.w ** 2 + drag.h ** 2);
       // Keep the proportions between 40 units and the size of the card.
-      const max = Math.min(1000 / drag.w, 620 / drag.h);
+      const max = Math.min(CANVAS_WIDTH / drag.w, CANVAS_HEIGHT / drag.h);
       const scale = mockClamp(grow, Math.min(max, 40 / Math.min(drag.w, drag.h)), max);
       l.w = Math.round(drag.w * scale);
       l.h = Math.round(drag.h * scale);
